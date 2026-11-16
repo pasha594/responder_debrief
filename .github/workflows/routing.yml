@@ -142,8 +142,95 @@ jobs:
           retention-days: 2
           if-no-files-found: ignore
 
-  index:
+  # A shard whose runner Geofabrik will not serve (since 2026-11-14 about one
+  # runner in four: "[Errno 101] Network is unreachable" on every attempt)
+  # defers its fires and says so in its result. One more try on a fresh
+  # runner, which usually gets through; only flagged shards do any work.
+  retry:
     needs: [plan, build]
+    if: ${{ always() && needs.plan.outputs.work == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: routing-result-${{ matrix.shard }}
+          path: ${{ runner.temp }}/first
+      - name: Did this shard reach Geofabrik?
+        id: need
+        env:
+          RESULT: ${{ runner.temp }}/first/result-${{ matrix.shard }}.json
+        run: |
+          if [ -f "$RESULT" ] && [ "$(jq -r '.geofabrik_unreachable // false' "$RESULT")" = "true" ]; then
+            echo "retry=true" >> "$GITHUB_OUTPUT"
+            echo "shard ${{ matrix.shard }} could not reach Geofabrik — retrying on this runner"
+          else
+            echo "shard ${{ matrix.shard }} needs no retry"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.need.outputs.retry == 'true'
+      - name: Install GDAL + osmium CLI tools
+        if: steps.need.outputs.retry == 'true'
+        continue-on-error: true
+        timeout-minutes: 9
+        run: |
+          for attempt in 1 2 3 4; do
+            if [ "$attempt" = "3" ]; then
+              echo "azure mirror still failing — switching to archive.ubuntu.com"
+              sudo sed -i 's|azure.archive.ubuntu.com|archive.ubuntu.com|g' \
+                /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
+            fi
+            if sudo apt-get update -o Acquire::Retries=3 \
+               && sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 $APT_PACKAGES; then
+              break
+            fi
+            echo "apt attempt $attempt failed — retrying"
+            sleep 5
+          done
+      - uses: astral-sh/setup-uv@v5
+        if: steps.need.outputs.retry == 'true'
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "worker/uv.lock"
+      - name: Install dependencies
+        if: steps.need.outputs.retry == 'true'
+        working-directory: worker
+        run: uv sync
+      - uses: actions/download-artifact@v4
+        if: steps.need.outputs.retry == 'true'
+        with:
+          name: routing-plan
+          path: worker
+      - name: Build shard (retry)
+        if: steps.need.outputs.retry == 'true'
+        working-directory: worker
+        env:
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY }}
+          B2_BUCKET: responder-debrief-data
+          B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT }}
+          ROUTING_MAX_SECONDS: ${{ vars.ROUTING_MAX_SECONDS || '7800' }}
+          GDAL_NUM_THREADS: "4"
+          CPL_TMPDIR: ${{ runner.temp }}
+        run: |
+          uv run python -m responder_worker.cli routing-build --plan plan.json \
+            --shard ${{ matrix.shard }} --result-out result-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && steps.need.outputs.retry == 'true' }}
+        with:
+          name: routing-result-${{ matrix.shard }}
+          path: worker/result-${{ matrix.shard }}.json
+          retention-days: 2
+          if-no-files-found: ignore
+          overwrite: true
+
+  index:
+    needs: [plan, build, retry]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20

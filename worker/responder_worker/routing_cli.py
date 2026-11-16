@@ -71,21 +71,53 @@ def _pad(b, d=0.01):
     return (b[0] - d, b[1] - d, b[2] + d, b[3] + d)
 
 
-def us_regions(client) -> list[dict]:
-    """Geofabrik's US leaf regions, or a loud failure.
+# The last Geofabrik index a plan fetched and checked (us_regions save=True).
+INDEX_CACHE_KEY = "state/routing/geofabrik-index.json"
+
+
+def _refused(exc: BaseException) -> bool:
+    """Geofabrik will not talk to this runner at all, as opposed to a file
+    that broke mid-download. Since 2026-11-14 about one GitHub runner in four
+    gets "[Errno 101] Network is unreachable" from download.geofabrik.de on
+    every attempt, while the other runners of the same run download fine."""
+    if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
+        return True
+    return isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code in (403, 429)
+
+
+def us_regions(client, storage=None, *, save: bool = False, log=log) -> tuple[list[dict], bool]:
+    """(Geofabrik's US leaf regions, live), or a loud failure.
+
+    With `storage`, an index this runner cannot fetch falls back to our
+    cached copy (INDEX_CACHE_KEY) and live is False. A plan reads only the
+    region polygons from it, which change rarely; a shard never uses the
+    copy, since a runner that cannot fetch the index cannot download the
+    region files either. Without storage or a cached copy the error
+    propagates. `save` stores a live index that passed the check below.
 
     A layout change in the index (it once re-parented every state) makes
     us_leaf_regions match few or no regions. Left to the per-fire guard in
     run_shard, every fire would then record 'osm region unavailable' and,
     after ROUTING_BACKOFF_FAILURES runs, sit in a 24 h backoff nationwide.
     Raising here fails the job once, before any fire records a failure."""
-    regions = osm_extract.us_leaf_regions(osm_extract.load_index(client))
+    try:
+        index, live = osm_extract.load_index(client), True
+    except (httpx.HTTPError, ValueError) as exc:
+        cached = storage.get_json(INDEX_CACHE_KEY) if storage is not None else None
+        if not (cached or {}).get("index"):
+            raise
+        log(f"[routing] Geofabrik index unavailable ({str(exc)[:160]}); "
+            f"using our copy from {cached.get('fetched_at')}")
+        index, live = cached["index"], False
+    regions = osm_extract.us_leaf_regions(index)
     if len(regions) < config.ROUTING_MIN_US_REGIONS:
         raise RuntimeError(
             f"Geofabrik index gave {len(regions)} US leaf regions "
             f"(expected >= {config.ROUTING_MIN_US_REGIONS}); its layout changed? "
             "See osm_extract.us_leaf_regions")
-    return regions
+    if live and save and storage is not None:
+        storage.put_json(INDEX_CACHE_KEY, {"fetched_at": _iso(_now()), "index": index})
+    return regions, live
 
 
 def make_plan(client, storage, *, fires: list[dict], regions_all: list[dict] | None,
@@ -160,7 +192,7 @@ def cmd_routing_plan(args) -> int:
         fires = catalog.get("fires") or []
         if args.fire:
             fires = [f for f in fires if _match(f, args.fire)]
-        regions = us_regions(client)
+        regions, _ = us_regions(client, storage, save=True)
         plan = make_plan(client, storage, fires=fires, regions_all=regions, shards=args.shards,
                          priority=args.priority_fires.split(","), force=args.force, now=_now(),
                          max_fires=args.max_fires, deadline_passed=frames.deadline_passed)
@@ -201,10 +233,19 @@ def run_shard(client, storage, plan: dict, shard: int, *, workdir: Path, local_p
                 if r not in regions_needed:
                     regions_needed.append(r)
         # reloaded for today's PBF URLs; a short list raises before any fire
-        # records a failure (us_regions)
-        index = {r["id"]: r for r in us_regions(client)} if regions_needed else {}
+        # records a failure (us_regions). A runner Geofabrik will not serve
+        # defers its fires instead (no failure, so no backoff): the
+        # workflow's retry job runs the shard again on a fresh runner.
+        index: dict = {}
+        if regions_needed:
+            try:
+                index = {r["id"]: r for r in us_regions(client, log=log)[0]}
+            except (httpx.HTTPError, ValueError) as exc:
+                result["geofabrik_unreachable"] = True
+                log(f"[routing-build] Geofabrik unreachable from this runner, deferring the "
+                    f"shard: {str(exc)[:200]}")
         for rid in regions_needed:
-            if deadline_passed():
+            if deadline_passed() or result.get("geofabrik_unreachable"):
                 break
             reg = index.get(rid)
             if not reg:
@@ -219,7 +260,12 @@ def run_shard(client, storage, plan: dict, shard: int, *, workdir: Path, local_p
                     extracts.setdefault(fk, []).append(p)
                 pbf.unlink(missing_ok=True)
             except Exception as exc:  # noqa: BLE001 — its fires fail below and retry
-                log(f"[routing-build] region {rid} failed: {str(exc)[:200]}")
+                if _refused(exc):
+                    result["geofabrik_unreachable"] = True
+                    log(f"[routing-build] Geofabrik refused this runner at {rid}, deferring "
+                        f"the rest of the shard: {str(exc)[:200]}")
+                else:
+                    log(f"[routing-build] region {rid} failed: {str(exc)[:200]}")
     # 2. fires, biggest first
     for e in fires:
         fk = e["fire_key"]
@@ -229,6 +275,9 @@ def run_shard(client, storage, plan: dict, shard: int, *, workdir: Path, local_p
         parts = extracts.get(fk) or []
         # no region at all is a region-choice bug, never "a fire without roads"
         if not local_pbf and (not e["regions"] or len(parts) < len(e["regions"])):
+            if e["regions"] and result.get("geofabrik_unreachable"):
+                result["deferred"].append(e["cornea_id"])  # the runner's fault, not the fire's
+                continue
             result["failed"].append({"cornea_id": e["cornea_id"], "slug": e.get("slug"),
                                      "error": "osm region unavailable"})
             rb.record_state(storage, fk, ok=False, now=_now(), error="osm region unavailable")
@@ -279,7 +328,8 @@ def cmd_routing_build(args) -> int:
         Path(args.result_out).write_text(json.dumps(result, indent=1))
     log(f"[routing-build] shard {args.shard}: built {len(result.get('built', []))}, "
         f"unchanged {len(result.get('unchanged', []))}, failed {len(result.get('failed', []))}, "
-        f"deferred {len(result.get('deferred', []))}")
+        f"deferred {len(result.get('deferred', []))}"
+        + (" (Geofabrik unreachable from this runner)" if result.get("geofabrik_unreachable") else ""))
     return 0
 
 
@@ -300,7 +350,7 @@ def cmd_routing_one(args) -> int:
             if not fires:
                 log(f"[routing-one] no active fire matches {args.fire!r}")
                 return 2
-        regions = None if args.local_pbf else us_regions(client)
+        regions = None if args.local_pbf else us_regions(client, storage)[0]
         plan = make_plan(client, storage, fires=fires[:1], regions_all=regions, shards=1,
                          priority=[], force=True, now=now, adhoc=adhoc)
         plan["trails"] = None if args.trails_src else _read_json(storage, client, "catalogs/trails.json")
@@ -354,6 +404,8 @@ def cmd_routing_index(args) -> int:
         except ValueError:
             pass
     failed = [f for r in results for f in r.get("failed", [])]
+    # still set after the retry job: neither runner could reach Geofabrik
+    unreachable = sorted(r.get("shard") for r in results if r.get("geofabrik_unreachable"))
     entry = {
         "started_at": _iso(started), "finished_at": _iso(_now()), "ok": True,
         "fires_active": len(fires), "with_bundle": len(idx["fires"]), "unsupported": unsupported,
@@ -361,10 +413,13 @@ def cmd_routing_index(args) -> int:
         "unchanged": sum(len(r.get("unchanged", [])) for r in results),
         "deferred": sum(len(r.get("deferred", [])) for r in results),
         "failed": failed[:40],
+        "geofabrik_unreachable_shards": unreachable,
         "oldest_bundle_age_h": round(max(ages), 1) if ages else None,
         "recipe": config.ROUTING_RECIPE,
         "note": f"{len(idx['fires'])}/{len(fires) - unsupported} CONUS fires have a bundle"
-                + (f"; {len(failed)} failed this run" if failed else ""),
+                + (f"; {len(failed)} failed this run" if failed else "")
+                + (f"; shard {', '.join(map(str, unreachable))} could not reach Geofabrik, "
+                   "its fires wait for the next run" if unreachable else ""),
     }
     health_docs.publish(storage, "routing", entry, log=log)
     log(f"[routing-index] {entry['note']}")
