@@ -5,10 +5,11 @@
  *   {base}health         → ingestion observability
  *   {base}sources        → upstream data sources
  *   {base}release_notes  → what shipped each day
+ *   {base}account        → sign-in and account settings (lazy chunk: Firebase)
  *   {base}s#<digits>     → a QR share code opened as a link: previewed, then
  *                          applied over the directory (share/)
  */
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { MapRoot } from '../map/MapRoot';
 import { useMapLayerSync } from '../map/useMapLayerSync';
 import { useStore } from '../state/store';
@@ -42,6 +43,11 @@ import { ShareFormatError } from '../share/bytes';
 import { decodeShareBody } from '../share/shareCodec';
 import { parseShareText } from '../share/transport';
 import { useIsDesktop } from '../utils/useMediaQuery';
+
+// Firebase Auth lives only in this chunk: the map never downloads it.
+const AccountView = lazy(() =>
+  import('../account/AccountView').then((m) => ({ default: m.AccountView })),
+);
 
 function MapLayerBridge() {
   const perimeterReady = useMapLayerSync();
@@ -102,7 +108,12 @@ function PathSync() {
   // first and zustand updates synchronously, so getState() is truthful.
   useEffect(() => {
     const cur = parseLocation();
-    if (cur.name === 'health' || cur.name === 'sources' || cur.name === 'release_notes') {
+    if (
+      cur.name === 'health' ||
+      cur.name === 'sources' ||
+      cur.name === 'release_notes' ||
+      cur.name === 'account'
+    ) {
       return; // static pages own the URL
     }
     const curCornea = cur.name === 'fire' ? corneaIdForUrlId(cur.id) : null;
@@ -348,6 +359,17 @@ export function App() {
     return (
       <div className="rd-app">
         <ReleaseNotesView />
+      </div>
+    );
+  }
+  if (route.name === 'account') {
+    return (
+      <div className="rd-app">
+        <ErrorBoundary label="Account">
+          <Suspense fallback={null}>
+            <AccountView />
+          </Suspense>
+        </ErrorBoundary>
       </div>
     );
   }

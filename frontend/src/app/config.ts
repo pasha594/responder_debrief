@@ -4,6 +4,30 @@ import type { StyleSpecification } from 'maplibre-gl';
 /** Fire data API (cornea). Browser-callable directly: CORS `*`, no auth. */
 export const FIRE_API = 'https://fire-api-prod.web.app';
 
+/**
+ * User accounts: the "Responder Brief" Firebase project (Google Cloud project
+ * `responder-brief`, nothing else lives there). Every value is a public
+ * identifier — Firebase web config ships in the page by design; access is
+ * governed by the sign-in settings and the Firestore rules (firebase/).
+ *
+ * authDomain hosts the sign-in helper pages (/__/auth/*). On incibrief.com
+ * the build serves them itself (scripts/fetch-auth-helper.mjs): Google's
+ * account chooser then says "continue to incibrief.com", and redirect
+ * sign-in works in Safari (no cross-site storage). Everywhere else
+ * (localhost, previews) Firebase's own domain hosts them.
+ */
+export const FIREBASE_PROJECT_ID = 'responder-brief';
+export const FIREBASE_DEFAULT_AUTH_DOMAIN = `${FIREBASE_PROJECT_ID}.firebaseapp.com`;
+export const SELF_HOSTED_AUTH_DOMAIN = 'incibrief.com';
+export const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyAR10k3wNXLkTYM-peTTjfZBKlCtPdYqRw',
+  projectId: FIREBASE_PROJECT_ID,
+  appId: '1:310183239018:web:aadb8a6cfc0162ca301913',
+  messagingSenderId: '310183239018',
+  storageBucket: `${FIREBASE_PROJECT_ID}.firebasestorage.app`,
+  authDomain: FIREBASE_DEFAULT_AUTH_DOMAIN,
+} as const;
+
 /** Where worker-produced catalogs/frames/tiles/PDFs live (B2 in prod, /data in dev). */
 export const DATA_BASE_URL: string =
   import.meta.env.VITE_DATA_BASE_URL || `${import.meta.env.BASE_URL}data`;

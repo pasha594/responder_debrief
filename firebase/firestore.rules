@@ -1,0 +1,14 @@
+rules_version = '2';
+
+// Responder Brief accounts (Firebase project `responder-brief`).
+// Anything not matched below is denied.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // A signed-in user's own settings document, and nobody else's.
+    // Integration secrets (the GPS Insight app token) never go here: the
+    // token function will keep them where no client rule reaches.
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

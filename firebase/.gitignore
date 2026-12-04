@@ -1,0 +1,4 @@
+# Firebase CLI logs (written next to firebase.json on errors / --debug)
+firebase-debug.log
+firestore-debug.log
+.firebase/

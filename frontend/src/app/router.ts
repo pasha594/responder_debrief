@@ -5,6 +5,7 @@
  *   {base}health        → ingestion observability
  *   {base}sources       → upstream data sources
  *   {base}release_notes → what shipped each day ('release-notes' also works)
+ *   {base}account       → sign-in and account settings (account/)
  *   {base}s#<digits>    → a QR share code opened as a link (share/transport.ts)
  *
  * GitHub Pages has no server-side rewrites, so deep links are served by the
@@ -21,6 +22,7 @@ export type Route =
   | { name: 'health' }
   | { name: 'sources' }
   | { name: 'release_notes' }
+  | { name: 'account' }
   | { name: 'share' }
   | { name: 'fire'; id: string };
 
@@ -49,6 +51,7 @@ export function parseLocation(
   if (p === 'sources') return { name: 'sources' };
   if (p === 'release_notes' || p === 'release-notes') return { name: 'release_notes' };
   if (p === 's') return { name: 'share' };
+  if (p === 'account') return { name: 'account' };
   const m = /^fire\/(.+)$/.exec(p);
   if (m) return { name: 'fire', id: safeDecode(m[1]) };
   return { name: 'directory' };
@@ -59,6 +62,7 @@ export function routePath(route: Route): string {
   if (route.name === 'sources') return `${BASE}sources`;
   if (route.name === 'release_notes') return `${BASE}release_notes`;
   if (route.name === 'share') return `${BASE}s`;
+  if (route.name === 'account') return `${BASE}account`;
   if (route.name === 'fire') return `${BASE}fire/${encodeURIComponent(route.id)}`;
   return BASE;
 }
@@ -104,3 +108,4 @@ export const HREF_DIRECTORY = BASE;
 export const HREF_HEALTH = `${BASE}health`;
 export const HREF_SOURCES = `${BASE}sources`;
 export const HREF_RELEASE_NOTES = `${BASE}release_notes`;
+export const HREF_ACCOUNT = `${BASE}account`;

@@ -2211,6 +2211,104 @@
   margin: 0;
 }
 
+/* ---------- /account ---------- */
+/* Shares the /sources page shell (.rd-sources*). */
+.rd-account-section {
+  border-top: 1px solid var(--color-border);
+  padding: 14px 0;
+}
+.rd-account-section:first-of-type { margin-top: 8px; }
+.rd-account-h2 {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted);
+  margin: 0 0 8px;
+}
+.rd-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rd-account-who { font-weight: 600; overflow-wrap: anywhere; }
+.rd-account-meta {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 2px 0 0;
+}
+.rd-account-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.rd-account-danger {
+  background: var(--color-error);
+  color: #fff;
+  border: 0;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.rd-account-danger:disabled,
+.rd-account-google:disabled,
+.rd-mini-btn:disabled { opacity: 0.45; cursor: default; }
+/* Google's branding: white button, standard G, dark text (both themes). */
+.rd-account-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 360px;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 14px;
+  cursor: pointer;
+}
+.rd-account-google:hover:not(:disabled) { background: #f2f2f2; }
+.rd-account-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 360px;
+  margin: 14px 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.rd-account-or::before,
+.rd-account-or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--color-text-muted);
+  opacity: 0.35; /* --color-border is the page color in the dark theme */
+}
+.rd-account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+}
+.rd-account-form .rd-offline-btn { align-self: flex-start; }
+.rd-account-sent {
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.rd-account-error {
+  color: var(--color-error);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 12px 0 0;
+}
+
 /* Deep-link resolution shell: shown instead of the directory while a
    /fire/{slug} URL resolves against the fires index. */
 .rd-route-resolving {
@@ -2872,7 +2970,9 @@
   margin: 2px 0 6px;
 }
 .rd-settings-label + .rd-settings-label,
-.rd-settings-segment + .rd-settings-label { margin-top: 12px; }
+.rd-settings-segment + .rd-settings-label,
+.rd-settings-label--gap { margin-top: 12px; }
+.rd-settings-link { text-decoration: none; }
 .rd-settings-segment {
   display: flex;
   border: 1px solid var(--color-border);
