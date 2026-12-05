@@ -1,5 +1,12 @@
-/** Site-wide disclaimer + sources and release-notes links, rendered at the foot of every page. */
-import { HREF_RELEASE_NOTES, HREF_SOURCES, parseLocation } from '../app/router';
+/** Site-wide disclaimer + sources, release-notes and legal links, rendered at the foot of every
+ * page (the directory's copy is the home-page privacy link Google's brand verification needs). */
+import {
+  HREF_PRIVACY,
+  HREF_RELEASE_NOTES,
+  HREF_SOURCES,
+  HREF_TERMS,
+  parseLocation,
+} from '../app/router';
 
 export function DisclaimerFooter() {
   const page = typeof window !== 'undefined' ? parseLocation().name : null;
@@ -21,6 +28,22 @@ export function DisclaimerFooter() {
           {' '}
           <a href={HREF_RELEASE_NOTES} className="rd-sources-footlink">
             Release notes
+          </a>
+        </>
+      )}
+      {page !== 'privacy' && (
+        <>
+          {' '}
+          <a href={HREF_PRIVACY} className="rd-sources-footlink">
+            Privacy
+          </a>
+        </>
+      )}
+      {page !== 'terms' && (
+        <>
+          {' '}
+          <a href={HREF_TERMS} className="rd-sources-footlink">
+            Terms
           </a>
         </>
       )}

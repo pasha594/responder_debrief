@@ -6,6 +6,7 @@
  *   {base}sources        → upstream data sources
  *   {base}release_notes  → what shipped each day
  *   {base}account        → sign-in and account settings (lazy chunk: Firebase)
+ *   {base}privacy, terms → privacy policy and terms of use (lazy chunk)
  *   {base}s#<digits>     → a QR share code opened as a link: previewed, then
  *                          applied over the directory (share/)
  */
@@ -47,6 +48,12 @@ import { useIsDesktop } from '../utils/useMediaQuery';
 // Firebase Auth lives only in this chunk: the map never downloads it.
 const AccountView = lazy(() =>
   import('../account/AccountView').then((m) => ({ default: m.AccountView })),
+);
+const PrivacyView = lazy(() =>
+  import('../panels/LegalViews').then((m) => ({ default: m.PrivacyView })),
+);
+const TermsView = lazy(() =>
+  import('../panels/LegalViews').then((m) => ({ default: m.TermsView })),
 );
 
 function MapLayerBridge() {
@@ -112,7 +119,9 @@ function PathSync() {
       cur.name === 'health' ||
       cur.name === 'sources' ||
       cur.name === 'release_notes' ||
-      cur.name === 'account'
+      cur.name === 'account' ||
+      cur.name === 'privacy' ||
+      cur.name === 'terms'
     ) {
       return; // static pages own the URL
     }
@@ -370,6 +379,15 @@ export function App() {
             <AccountView />
           </Suspense>
         </ErrorBoundary>
+      </div>
+    );
+  }
+  if (route.name === 'privacy' || route.name === 'terms') {
+    return (
+      <div className="rd-app">
+        <Suspense fallback={null}>
+          {route.name === 'privacy' ? <PrivacyView /> : <TermsView />}
+        </Suspense>
       </div>
     );
   }

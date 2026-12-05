@@ -27,6 +27,16 @@ export interface ReleaseDay {
 
 export const RELEASE_NOTES: ReleaseDay[] = [
   {
+    date: '2026-12-04',
+    notes: [
+      {
+        title: 'Privacy policy and terms of use',
+        summary:
+          'New Privacy and Terms pages, linked at the bottom of every page, explain what the site collects (anonymous usage statistics; downloads, added maps and drawings stay on your device) and the terms for using it.',
+      },
+    ],
+  },
+  {
     date: '2026-11-09',
     notes: [
       {

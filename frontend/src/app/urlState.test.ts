@@ -36,6 +36,10 @@ describe('router.parseLocation', () => {
     expect(parseLocation('/release_notes', '')).toEqual({ name: 'release_notes' });
     expect(parseLocation('/release-notes/', '')).toEqual({ name: 'release_notes' });
     expect(parseLocation('/account', '')).toEqual({ name: 'account' });
+    expect(parseLocation('/privacy', '')).toEqual({ name: 'privacy' });
+    expect(parseLocation('/privacy-policy', '')).toEqual({ name: 'privacy' });
+    expect(parseLocation('/terms/', '')).toEqual({ name: 'terms' });
+    expect(parseLocation('/terms-of-use', '')).toEqual({ name: 'terms' });
     expect(parseLocation('/fire/abc-123', '')).toEqual({ name: 'fire', id: 'abc-123' });
     expect(parseLocation('/fire/%7Bguid%7D/', '')).toEqual({ name: 'fire', id: '{guid}' });
   });
@@ -52,6 +56,8 @@ describe('router.parseLocation', () => {
       { name: 'sources' } as const,
       { name: 'release_notes' } as const,
       { name: 'account' } as const,
+      { name: 'privacy' } as const,
+      { name: 'terms' } as const,
       { name: 'fire', id: '{a-b}' } as const,
     ]) {
       expect(parseLocation(routePath(r), '')).toEqual(r);

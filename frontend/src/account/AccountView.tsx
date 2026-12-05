@@ -10,7 +10,7 @@
  */
 import { useEffect, useState, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
-import { HREF_ACCOUNT, HREF_DIRECTORY } from '../app/router';
+import { HREF_ACCOUNT, HREF_DIRECTORY, HREF_PRIVACY, HREF_TERMS } from '../app/router';
 import { DisclaimerFooter } from '../panels/DisclaimerFooter';
 import {
   deleteAccount,
@@ -272,6 +272,10 @@ export function AccountView() {
             </button>
           </form>
         )}
+        <p className="rd-account-legal">
+          By signing in you agree to the <a href={HREF_TERMS}>Terms of use</a> and{' '}
+          <a href={HREF_PRIVACY}>Privacy policy</a>.
+        </p>
       </>
     );
   }
