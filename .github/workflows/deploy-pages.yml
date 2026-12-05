@@ -54,9 +54,14 @@ jobs:
         run: npm run build
 
       # GitHub Pages has no rewrites — serve deep links (/fire/…, /health)
-      # through the 404 page, which is just the app itself.
-      - name: SPA fallback (404.html)
-        run: cp dist/index.html dist/404.html
+      # through the 404 page, which is just the app itself. Pages that must
+      # answer 200 get their own copy (Pages serves /x from x.html): the
+      # privacy and terms URLs Google's OAuth brand verification fetches, and
+      # /account, where sign-in links and redirects land.
+      - name: SPA fallback (404.html) + 200 copies
+        run: |
+          cp dist/index.html dist/404.html
+          for page in privacy terms account; do cp dist/index.html "dist/$page.html"; done
 
       - uses: actions/upload-pages-artifact@v3
         with:
