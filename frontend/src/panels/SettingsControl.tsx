@@ -3,11 +3,10 @@
  * sidebar's corner, or the bottom sheet's on phones): app theme
  * (dark/light — the machinery lived in the store all along, this is its first
  * UI) and the basemap style, keyless variants per theme (see MAP_STYLES).
- * Behind ?accounts=1 (app/flags.ts) it also links to the /account page.
+ * It also links to the /account page (sign-in, fleet tracking).
  */
 import { useCallback, useRef, useState } from 'react';
 import { MAP_STYLES } from '../app/config';
-import { ACCOUNTS_ENABLED } from '../app/flags';
 import { HREF_ACCOUNT } from '../app/router';
 import { useStore } from '../state/store';
 import { useDismiss } from '../utils/useDismiss';
@@ -20,9 +19,9 @@ function GearIcon() {
   );
 }
 
-/** Room the popover (~205px, ~255px with the Account row) needs under the
- *  gear, with the timeline strip that sits under the phone's bottom sheet. */
-const PANEL_ROOM = ACCOUNTS_ENABLED ? 330 : 280;
+/** Room the popover (~255px) needs under the gear, with the timeline strip
+ *  that sits under the phone's bottom sheet. */
+const PANEL_ROOM = 330;
 
 export function SettingsControl() {
   const theme = useStore((s) => s.ui.theme);
@@ -92,14 +91,10 @@ export function SettingsControl() {
             ))}
           </div>
 
-          {ACCOUNTS_ENABLED && (
-            <>
-              <div className="rd-settings-label rd-settings-label--gap">Account</div>
-              <a className="rd-settings-style rd-settings-link" href={HREF_ACCOUNT}>
-                Sign in &amp; fleet tracking
-              </a>
-            </>
-          )}
+          <div className="rd-settings-label rd-settings-label--gap">Account</div>
+          <a className="rd-settings-style rd-settings-link" href={HREF_ACCOUNT}>
+            Sign in &amp; fleet tracking
+          </a>
         </div>
       )}
     </div>

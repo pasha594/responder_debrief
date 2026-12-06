@@ -1,9 +1,8 @@
 /**
  * /account — sign in (Google button, Google One Tap, or an email link), sign
  * out, delete the account, and the integrations that need an account (GPS
- * Insight fleet tracking, GpsInsightSection). Prototype: reachable from the settings gear only
- * behind ?accounts=1 (app/flags.ts), but the route always renders, because
- * the sign-in email links land here.
+ * Insight fleet tracking, GpsInsightSection). Reached from the settings gear;
+ * the sign-in email links and Google redirects land here too.
  *
  * The whole page is `ph-no-capture`: email addresses never reach session
  * replay or autocapture.

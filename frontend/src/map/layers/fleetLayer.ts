@@ -5,13 +5,12 @@
  * its vehicle label; a tap opens speed, last report and address.
  *
  * Self-driven like the trails layer: it subscribes to fleetStore rather than
- * LayerContext. Prototype behind ?accounts=1 — without the flag nothing is
- * mounted. The first time the layer is on it pulls in fleet/fleetSync (the
- * lazy chunk with Firebase and the GPS Insight polling).
+ * LayerContext. Mounting costs one empty source and three small images; the
+ * first time the layer is switched on it pulls in fleet/fleetSync (the lazy
+ * chunk with Firebase and the GPS Insight polling).
  */
 import type { GeoJSONSource, Map as MlMap, MapLayerMouseEvent } from 'maplibre-gl';
 import { Popup } from 'maplibre-gl';
-import { ACCOUNTS_ENABLED } from '../../app/flags';
 import { FLEET_COLOR, FLEET_STALE_COLOR, useFleet } from '../../fleet/fleetStore';
 import { ago, compass, type FleetFC } from '../../fleet/gpsInsight';
 import { routeClickClaims, useStore } from '../../state/store';
@@ -177,7 +176,6 @@ function apply(map: MlMap): void {
 
 export const fleetLayer: LayerManager = {
   mount(map) {
-    if (!ACCOUNTS_ENABLED) return;
     lastData = undefined;
     lastVisible = null;
     ensureImages(map);
@@ -219,12 +217,10 @@ export const fleetLayer: LayerManager = {
   },
 
   update(map) {
-    if (!ACCOUNTS_ENABLED) return;
     apply(map); // cheap; also re-adds the label layer once glyphs exist
   },
 
   unmount(map) {
-    if (!ACCOUNTS_ENABLED) return;
     unsubscribe?.();
     unsubscribe = null;
     map.off('click', FLEET_PT, onClick);

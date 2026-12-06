@@ -1,9 +1,7 @@
 /**
  * Fleet tracking in the Layers tab: the toggle, its key and where things
- * stand (loading, N vehicles, or what to do on the Account page). Prototype —
- * renders only behind ?accounts=1 (app/flags.ts).
+ * stand (loading, N vehicles, or what to do on the Account page).
  */
-import { ACCOUNTS_ENABLED } from '../../app/flags';
 import { HREF_ACCOUNT } from '../../app/router';
 import {
   FLEET_COLOR,
@@ -48,7 +46,6 @@ export function FleetSection() {
   const status = useFleet((s) => s.status);
   const count = useFleet((s) => s.vehicles?.features.length ?? 0);
   const setVisible = useFleet((s) => s.setVisible);
-  if (!ACCOUNTS_ENABLED) return null;
   const note = visible ? fleetStatusNote(status, count) : null;
   const needsAccount =
     status === 'signed-out' || status === 'not-connected' || status === 'auth-error';

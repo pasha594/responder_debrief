@@ -31,7 +31,6 @@ import { IrHeatLegend } from './IrHeatLegend';
 import { useManifestForFire } from './tabs/IncidentMapsTab';
 import { VegetationLegend } from './VegetationLegend';
 import { useFireBundle } from '../routing/hooks';
-import { ACCOUNTS_ENABLED } from '../app/flags';
 import { useFleet } from '../fleet/fleetStore';
 import { FleetLegend } from './layers/FleetRow';
 import {
@@ -151,9 +150,9 @@ export function LegendBar() {
     return rows;
   }, [weatherState, weatherRuns]);
 
-  // Fleet (prototype, ?accounts=1): keyed once vehicles are actually drawn.
+  // Fleet: keyed once vehicles are actually drawn.
   const showFleet = useFleet(
-    (s) => ACCOUNTS_ENABLED && s.visible && (s.vehicles?.features.length ?? 0) > 0,
+    (s) => s.visible && (s.vehicles?.features.length ?? 0) > 0,
   );
 
   const count =

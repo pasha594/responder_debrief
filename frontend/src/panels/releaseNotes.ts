@@ -27,6 +27,21 @@ export interface ReleaseDay {
 
 export const RELEASE_NOTES: ReleaseDay[] = [
   {
+    date: '2026-12-06',
+    notes: [
+      {
+        title: 'Your GPS Insight vehicles on the map',
+        summary:
+          "Connect a GPS Insight account on the new Account page, then turn on Fleet vehicles in a fire's Layers tab. Moving vehicles show as blue arrows pointing the way they're headed, stopped ones as dots, and any that haven't reported in 30 minutes turn grey. Tap one for its speed, last report and address. Positions refresh every minute.",
+      },
+      {
+        title: 'Optional accounts',
+        summary:
+          'Sign in from the settings gear with Google or a link sent to your email. An account is only needed for fleet tracking; maps, forecasts and everything else work without one, and you can delete your account at any time.',
+      },
+    ],
+  },
+  {
     date: '2026-12-04',
     notes: [
       {

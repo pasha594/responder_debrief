@@ -81,7 +81,7 @@ const MANAGERS: LayerManager[] = [
   hotspotLayer,
   hotspotFlamesLayer,
   firePinsLayer,
-  fleetLayer, // self-driven: the user's GPS Insight vehicles (behind ?accounts=1)
+  fleetLayer, // self-driven: the user's GPS Insight vehicles
   drawLayer,
   terrainControl,
   labelContrastLayer, // paints no layers of its own — tunes basemap halos
