@@ -1,11 +1,15 @@
 /**
- * Settings gear (top right of the directory, and of the fire panel: the
- * sidebar's corner, or the bottom sheet's on phones): app theme
- * (dark/light — the machinery lived in the store all along, this is its first
- * UI) and the basemap style, keyless variants per theme (see MAP_STYLES).
- * It also links to the /account page, and says who is signed in on this
- * device (account/sessionPeek reads that without loading Firebase). The
- * address row is ph-no-capture: it never reaches analytics or replay.
+ * The account button (top right of the directory, and of the fire panel: the
+ * sidebar's corner, or the bottom sheet's on phones) and its menu:
+ *
+ *   Account   who is signed in on this device, linking to /account
+ *             (account/sessionPeek reads that without loading Firebase), or
+ *             the way in when nobody is. The address is ph-no-capture: it
+ *             never reaches analytics or replay.
+ *   Theme     a folded section holding the app theme (dark/light) and the
+ *             basemap style, keyless variants per theme (see MAP_STYLES).
+ *
+ * It began as the settings gear; the class names keep that (`rd-settings*`).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAP_STYLES } from '../app/config';
@@ -14,16 +18,38 @@ import { peekSignedIn, type SignedIn } from '../account/sessionPeek';
 import { useStore } from '../state/store';
 import { useDismiss } from '../utils/useDismiss';
 
-function GearIcon() {
+/** An account circle: outlined while signed out, solid amber once signed in
+ * (state only — no initial or address, so nothing personal sits on the button). */
+function AccountIcon({ signedIn }: { signedIn: boolean }) {
+  if (signedIn) {
+    return (
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" style={{ fill: 'var(--color-accent)' }} />
+        <circle cx="12" cy="9.5" r="3.3" fill="#1a1218" />
+        <path d="M5.2 17.9C6.6 15.6 9.1 14.4 12 14.4s5.4 1.2 6.8 3.5A9 9 0 0 1 5.2 17.9z" fill="#1a1218" />
+      </svg>
+    );
+  }
   return (
-    <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
-      <path d="M12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zm7.4-2.6c.04-.3.06-.6.06-.9s-.02-.6-.06-.9l2-1.6a.5.5 0 0 0 .12-.63l-1.9-3.3a.5.5 0 0 0-.6-.22l-2.4.96a7.3 7.3 0 0 0-1.55-.9l-.36-2.54a.5.5 0 0 0-.5-.42h-3.8a.5.5 0 0 0-.5.42l-.36 2.54c-.55.23-1.07.53-1.55.9l-2.4-.96a.5.5 0 0 0-.6.22l-1.9 3.3a.5.5 0 0 0 .12.63l2 1.6c-.04.3-.06.6-.06.9s.02.6.06.9l-2 1.6a.5.5 0 0 0-.12.63l1.9 3.3c.13.22.39.31.6.22l2.4-.96c.48.37 1 .67 1.55.9l.36 2.54c.04.24.25.42.5.42h3.8a.5.5 0 0 0 .5-.42l.36-2.54a7.3 7.3 0 0 0 1.55-.9l2.4.96c.21.09.47 0 .6-.22l1.9-3.3a.5.5 0 0 0-.12-.63l-2-1.6z" />
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9.3" />
+      <circle cx="12" cy="9.6" r="3.1" />
+      <path d="M5.9 18.6c1.3-2.5 3.5-3.7 6.1-3.7s4.8 1.2 6.1 3.7" />
     </svg>
   );
 }
 
-/** Room the popover (~255px) needs under the gear, with the timeline strip
- *  that sits under the phone's bottom sheet. */
+/** Room the menu needs under the button with Theme unfolded (~300px), with the
+ *  timeline strip that sits under the phone's bottom sheet. */
 const PANEL_ROOM = 330;
 
 export function SettingsControl() {
@@ -51,8 +77,8 @@ export function SettingsControl() {
       <button
         type="button"
         className="rd-mini-btn rd-settings-gear"
-        title="Settings"
-        aria-label="Settings"
+        title={signedIn ? 'Account and settings (signed in)' : 'Account and settings'}
+        aria-label={signedIn ? 'Account and settings, signed in' : 'Account and settings'}
         aria-expanded={open}
         onClick={(e) => {
           if (!open) {
@@ -63,61 +89,70 @@ export function SettingsControl() {
           setOpen(!open);
         }}
       >
-        <GearIcon />
+        <AccountIcon signedIn={!!signedIn} />
       </button>
       {open && (
         <div
           className={`rd-settings-panel${up ? ' rd-settings-panel--up' : ''}`}
           role="dialog"
-          aria-label="Settings"
+          aria-label="Account and settings"
         >
-          <div className="rd-settings-label">Theme</div>
-          <div className="rd-settings-segment" role="group" aria-label="App theme">
-            {(['dark', 'light'] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                className={`rd-settings-seg${theme === t ? ' rd-settings-seg--on' : ''}`}
-                aria-pressed={theme === t}
-                onClick={() => actions.setTheme(t)}
-              >
-                {t === 'dark' ? 'Dark' : 'Light'}
-              </button>
-            ))}
-          </div>
-
-          <div className="rd-settings-label">Map style</div>
-          <div role="radiogroup" aria-label="Map style">
-            {MAP_STYLES[theme].map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                role="radio"
-                aria-checked={mapStyle[theme] === s.id}
-                className={`rd-settings-style${mapStyle[theme] === s.id ? ' rd-settings-style--on' : ''}`}
-                onClick={() => actions.setMapStyle(theme, s.id)}
-              >
-                <span className="rd-settings-swatch" style={{ background: s.swatch }} />
-                {s.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="rd-settings-label rd-settings-label--gap">Account</div>
+          <div className="rd-settings-label">Account</div>
           {signedIn ? (
             <a
               className="rd-settings-style rd-settings-link rd-settings-account ph-no-capture"
               href={HREF_ACCOUNT}
               title={signedIn.email ?? undefined}
             >
-              <span className="rd-settings-account-who">{signedIn.email ?? 'Signed in'}</span>
-              <span className="rd-settings-account-sub">Account &amp; fleet tracking</span>
+              {signedIn.email ?? 'Signed in'}
             </a>
           ) : (
             <a className="rd-settings-style rd-settings-link" href={HREF_ACCOUNT}>
               Sign in &amp; fleet tracking
             </a>
           )}
+
+          <details className="rd-settings-theme">
+            <summary className="rd-settings-style rd-settings-theme-summary">
+              <span>Theme</span>
+              <span className="rd-settings-theme-now">{theme === 'dark' ? 'Dark' : 'Light'}</span>
+              <svg className="rd-settings-theme-chevron" viewBox="0 0 10 10" aria-hidden="true">
+                <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              </svg>
+            </summary>
+            <div className="rd-settings-theme-body">
+              <div className="rd-settings-segment" role="group" aria-label="App theme">
+                {(['dark', 'light'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={`rd-settings-seg${theme === t ? ' rd-settings-seg--on' : ''}`}
+                    aria-pressed={theme === t}
+                    onClick={() => actions.setTheme(t)}
+                  >
+                    {t === 'dark' ? 'Dark' : 'Light'}
+                  </button>
+                ))}
+              </div>
+
+              <div className="rd-settings-label">Map style</div>
+              <div role="radiogroup" aria-label="Map style">
+                {MAP_STYLES[theme].map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={mapStyle[theme] === s.id}
+                    className={`rd-settings-style${mapStyle[theme] === s.id ? ' rd-settings-style--on' : ''}`}
+                    onClick={() => actions.setMapStyle(theme, s.id)}
+                  >
+                    <span className="rd-settings-swatch" style={{ background: s.swatch }} />
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </details>
         </div>
       )}
     </div>

@@ -2992,7 +2992,7 @@
 }
 
 
-/* ---------- Settings (gear + popover) ---------- */
+/* ---------- Account button + menu (was the settings gear) ---------- */
 .rd-settings { position: relative; }
 .rd-settings-gear {
   display: inline-flex;
@@ -3031,27 +3031,50 @@
   margin: 2px 0 6px;
 }
 .rd-settings-label + .rd-settings-label,
-.rd-settings-segment + .rd-settings-label,
-.rd-settings-label--gap { margin-top: 12px; }
+.rd-settings-segment + .rd-settings-label { margin-top: 12px; }
 .rd-settings-link { text-decoration: none; }
-/* Signed in: the address, then where the row goes. (Doubled class: the
-   base .rd-settings-style, defined below, centers its items.) */
+/* Signed in: the address alone, on one line. (Doubled class: the base
+   .rd-settings-style, defined below, is a flex row.) */
 .rd-settings-style.rd-settings-account {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-}
-.rd-settings-account-who {
-  max-width: 100%;
+  display: block;
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rd-settings-account-sub {
+/* Theme + map style, folded under one row. */
+.rd-settings-theme {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+.rd-settings-style.rd-settings-theme-summary {
+  list-style: none;
+  user-select: none;
+}
+.rd-settings-theme-summary::-webkit-details-marker { display: none; }
+.rd-settings-theme-summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.rd-settings-theme-now {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
   font-size: 11.5px;
   color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+.rd-settings-theme-chevron {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  color: var(--color-text-muted);
+}
+.rd-settings-theme[open] .rd-settings-theme-chevron { transform: rotate(180deg); }
+.rd-settings-theme-body { padding-top: 8px; }
 .rd-settings-segment {
   display: flex;
   border: 1px solid var(--color-border);

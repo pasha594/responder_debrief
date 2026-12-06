@@ -37,7 +37,7 @@ export const RELEASE_NOTES: ReleaseDay[] = [
       {
         title: 'Optional accounts',
         summary:
-          'Sign in from the settings gear with Google or a link sent to your email. An account is only needed for fleet tracking; maps, forecasts and everything else work without one, and you can delete your account at any time.',
+          'Sign in from the account button at the top right with Google or a link sent to your email. An account is only needed for fleet tracking; maps, forecasts and everything else work without one, and you can delete your account at any time.',
       },
     ],
   },
