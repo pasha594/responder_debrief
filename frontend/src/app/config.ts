@@ -27,6 +27,9 @@ export const FIREBASE_CONFIG = {
   storageBucket: `${FIREBASE_PROJECT_ID}.firebasestorage.app`,
   authDomain: FIREBASE_DEFAULT_AUTH_DOMAIN,
 } as const;
+/** The project's Google OAuth web client (public id), for Google One Tap. */
+export const GOOGLE_OAUTH_CLIENT_ID =
+  '310183239018-r0t4p8ccilfpitaal9v1jkqbf09h0ucd.apps.googleusercontent.com';
 
 /** Where worker-produced catalogs/frames/tiles/PDFs live (B2 in prod, /data in dev). */
 export const DATA_BASE_URL: string =

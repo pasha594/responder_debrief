@@ -17,7 +17,7 @@ import {
 } from '../app/router';
 import { DisclaimerFooter } from './DisclaimerFooter';
 
-const LAST_UPDATED = 'December 4, 2026';
+const LAST_UPDATED = 'December 6, 2026';
 const OPERATOR = 'Cornea, Inc.';
 const ADDRESS = 'PO Box 231076, New York, NY 10023';
 const INFO_EMAIL = 'info@cornea.is';
@@ -102,9 +102,19 @@ export function PrivacyView() {
           details to keep accounts secure and prevent abuse. Your sign-in session is stored in
           your browser until you sign out.
         </p>
+        <h3>Fleet tracking (GPS Insight)</h3>
         <p>
-          Before we launch features that connect other services to your account, such as fleet
-          tracking, we will update this policy to describe what they collect.
+          If you connect a GPS Insight account, we store the GPS Insight username and API app
+          token you enter in your account's record in Google Firebase, where only you, signed
+          in, can read it. Your browser uses them to ask GPS Insight directly for your
+          vehicles' latest positions and shows those on your map. The positions are not sent
+          to us or stored by us. GPS Insight's reply can also include driver names and phone
+          numbers; the service discards them without showing or storing them. Disconnecting GPS
+          Insight, or deleting your account, deletes the stored username and token.
+        </p>
+        <p>
+          Before we launch other features that connect outside services to your account, we
+          will update this policy to describe what they collect.
         </p>
 
         <h3>Your location</h3>
@@ -133,7 +143,8 @@ export function PrivacyView() {
           Services terrain tiles), Open-Meteo (weather), TomTom (traffic), Esri ArcGIS services
           run by federal agencies (land ownership), and the search and routing providers you
           use (Photon by Komoot, OpenStreetMap Nominatim, OpenRouteService, TomTom, OSRM and
-          FOSSGIS). Each handles that information under its own privacy policy.
+          FOSSGIS), Google (sign-in, when you use the account page) and GPS Insight (if you
+          connect it). Each handles that information under its own privacy policy.
         </p>
       </Section>
 

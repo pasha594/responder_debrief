@@ -60,6 +60,7 @@ import { rangeLayer } from './layers/rangeLayer';
 import { trailsLayer } from './layers/trailsLayer';
 import { vegetationLayer } from './layers/vegetationLayer';
 import { routingAreaLayer } from './layers/routingAreaLayer';
+import { fleetLayer } from './layers/fleetLayer';
 
 // The directory pivot retired nationalPerimetersLayer: the map now only ever
 // shows one incident, so the CONUS perimeter raster has nowhere to render.
@@ -80,6 +81,7 @@ const MANAGERS: LayerManager[] = [
   hotspotLayer,
   hotspotFlamesLayer,
   firePinsLayer,
+  fleetLayer, // self-driven: the user's GPS Insight vehicles (behind ?accounts=1)
   drawLayer,
   terrainControl,
   labelContrastLayer, // paints no layers of its own — tunes basemap halos
@@ -318,6 +320,7 @@ export function useMapLayerSync(): boolean {
     const INTERACTIVE = [
       'rd-hotspots', 'rd-hist-perims-fill', 'rd-incidents-line',
       'rd-incidents-pt', 'rd-ir-heat-fill', 'rd-fire-pins', 'rd-trails-hit',
+      'rd-fleet-pt',
     ];
     const onClick = (e: {
       lngLat: { lng: number; lat: number };

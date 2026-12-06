@@ -58,6 +58,9 @@ export const RD_LAYER_ORDER = [
   'rd-hotspots',
   'rd-hotspot-flames', // custom 3D layer: flames stand on the freshest dots
   'rd-fire-pins',
+  // the user's own vehicles (fleet tracking), over the fire data
+  'rd-fleet-pt',
+  'rd-fleet-label',
   // user annotations (Draw tab) ride above every data layer: the NWCG line
   // parts stack bottom → top (layers/drawPlan.ts), then the point symbols
   'rd-draw-line',

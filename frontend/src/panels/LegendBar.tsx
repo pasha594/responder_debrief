@@ -31,6 +31,9 @@ import { IrHeatLegend } from './IrHeatLegend';
 import { useManifestForFire } from './tabs/IncidentMapsTab';
 import { VegetationLegend } from './VegetationLegend';
 import { useFireBundle } from '../routing/hooks';
+import { ACCOUNTS_ENABLED } from '../app/flags';
+import { useFleet } from '../fleet/fleetStore';
+import { FleetLegend } from './layers/FleetRow';
 import {
   HistoricPerimetersLegend,
   HotspotAgeLegend,
@@ -148,8 +151,13 @@ export function LegendBar() {
     return rows;
   }, [weatherState, weatherRuns]);
 
+  // Fleet (prototype, ?accounts=1): keyed once vehicles are actually drawn.
+  const showFleet = useFleet(
+    (s) => ACCOUNTS_ENABLED && s.visible && (s.vehicles?.features.length ?? 0) > 0,
+  );
+
   const count =
-    [showHotspots, showPerimeters, showHistoric, showTrails, showVeg, showLand, showSpread, irFlight]
+    [showHotspots, showPerimeters, showHistoric, showTrails, showVeg, showLand, showFleet, showSpread, irFlight]
       .filter(Boolean).length + weatherRows.length;
   if (count === 0) return null;
 
@@ -206,6 +214,12 @@ export function LegendBar() {
           <div>
             <div className="rd-legendbar-caption">Land ownership</div>
             <LandLegend corneaId={corneaId} />
+          </div>
+        )}
+        {showFleet && (
+          <div>
+            <div className="rd-legendbar-caption">Fleet vehicles</div>
+            <FleetLegend />
           </div>
         )}
         {weatherRows.map((row) => (

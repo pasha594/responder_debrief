@@ -9,7 +9,7 @@
  * a popup opens in a separate browser sheet, so a same-site redirect is the
  * reliable path. A blocked popup falls back to that redirect too.
  */
-import { initializeApp } from 'firebase/app';
+import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
   deleteUser,
@@ -19,6 +19,7 @@ import {
   onAuthStateChanged,
   reauthenticateWithPopup,
   sendSignInLinkToEmail,
+  signInWithCredential,
   signInWithEmailLink,
   signInWithPopup,
   signInWithRedirect,
@@ -32,15 +33,19 @@ import { HREF_ACCOUNT } from '../app/router';
 /** The sign-in helper is served by this site itself (prod only). */
 export const SELF_HOSTED = window.location.hostname === SELF_HOSTED_AUTH_DOMAIN;
 
+let app: FirebaseApp | null = null;
+/** The one Firebase app (also used by fleet/credentials.ts for Firestore). */
+export function getFirebaseApp(): FirebaseApp {
+  app ??= initializeApp({
+    ...FIREBASE_CONFIG,
+    authDomain: SELF_HOSTED ? SELF_HOSTED_AUTH_DOMAIN : FIREBASE_CONFIG.authDomain,
+  });
+  return app;
+}
+
 let auth: Auth | null = null;
 export function getAppAuth(): Auth {
-  if (!auth) {
-    const app = initializeApp({
-      ...FIREBASE_CONFIG,
-      authDomain: SELF_HOSTED ? SELF_HOSTED_AUTH_DOMAIN : FIREBASE_CONFIG.authDomain,
-    });
-    auth = getAuth(app);
-  }
+  auth ??= getAuth(getFirebaseApp());
   return auth;
 }
 
@@ -74,6 +79,11 @@ export async function signInWithGoogle(): Promise<void> {
     }
     throw e;
   }
+}
+
+/** Google One Tap (oneTap.ts) hands over a Google ID token. */
+export async function signInWithGoogleIdToken(idToken: string): Promise<void> {
+  await signInWithCredential(getAppAuth(), GoogleAuthProvider.credential(idToken));
 }
 
 /** Surfaces an error from a redirect sign-in that just returned (the user
@@ -175,6 +185,6 @@ export function describeAuthError(e: unknown): string | null {
     case 'auth/operation-not-allowed':
       return "Sign-in isn't set up for this address yet.";
     default:
-      return `Sign-in failed (${errorCode(e) || 'unknown error'}). Try again.`;
+      return `Something went wrong (${errorCode(e) || 'unknown error'}). Try again.`;
   }
 }

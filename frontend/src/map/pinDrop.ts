@@ -8,7 +8,7 @@
 import type { AppState } from '../state/store';
 
 /** Layers whose clicks already mean something: a popup opens (hotspots,
- * burn scars, road incidents) or a fire gets selected (fire pins). */
+ * burn scars, road incidents, fleet vehicles) or a fire gets selected (fire pins). */
 export const FEATURE_LAYERS = [
   'rd-hotspots',
   'rd-hist-perims-fill',
@@ -16,6 +16,7 @@ export const FEATURE_LAYERS = [
   'rd-incidents-pt',
   'rd-fire-pins',
   'rd-trails-hit',
+  'rd-fleet-pt',
 ];
 
 /**

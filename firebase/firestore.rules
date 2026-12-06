@@ -4,11 +4,32 @@ rules_version = '2';
 // Anything not matched below is denied.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
     // A signed-in user's own settings document, and nobody else's.
-    // Integration secrets (the GPS Insight app token) never go here: the
-    // token function will keep them where no client rule reaches.
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if isOwner(uid);
+
+      // The user's GPS Insight connection: portal username + API app token.
+      // The project is on the free plan (no server function), so the owner's
+      // own signed-in browser reads the token back and calls GPS Insight
+      // directly. Nobody else can read it; the shape is pinned so the
+      // document can't be used to store anything else.
+      match /integrations/gpsinsight {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['username', 'appToken', 'connectedAt'])
+          && request.resource.data.keys().hasAll(['username', 'appToken', 'connectedAt'])
+          && request.resource.data.username is string
+          && request.resource.data.username.size() > 0
+          && request.resource.data.username.size() <= 200
+          && request.resource.data.appToken is string
+          && request.resource.data.appToken.size() > 0
+          && request.resource.data.appToken.size() <= 500
+          && request.resource.data.connectedAt is number;
+      }
     }
   }
 }

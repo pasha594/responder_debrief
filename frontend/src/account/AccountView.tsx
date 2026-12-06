@@ -1,7 +1,7 @@
 /**
- * /account — sign in (Google or an email link), sign out, delete the
- * account, and the integrations that need an account (GPS Insight fleet
- * tracking, not wired yet). Prototype: reachable from the settings gear only
+ * /account — sign in (Google button, Google One Tap, or an email link), sign
+ * out, delete the account, and the integrations that need an account (GPS
+ * Insight fleet tracking, GpsInsightSection). Prototype: reachable from the settings gear only
  * behind ?accounts=1 (app/flags.ts), but the route always renders, because
  * the sign-in email links land here.
  *
@@ -20,10 +20,15 @@ import {
   isEmailLinkLanding,
   sendEmailLink,
   signInWithGoogle,
+  signInWithGoogleIdToken,
   signOutUser,
   storedLinkEmail,
   watchUser,
 } from './auth';
+import { GpsInsightSection } from './GpsInsightSection';
+import { showOneTap } from './oneTap';
+import { deleteCredentials } from '../fleet/credentials';
+import { useFleet } from '../fleet/fleetStore';
 
 function GoogleG() {
   // Google's standard multi-color "G" (sign-in branding guidelines).
@@ -96,6 +101,25 @@ export function AccountView() {
     }
   }
 
+  // Google One Tap, while signed out (and not mid email-link): the in-page
+  // "Continue as …" card. Signing in any other way takes it down.
+  const signedOut = user === null && !confirmLink;
+  useEffect(() => {
+    if (!signedOut || isEmailLinkLanding()) return;
+    return showOneTap((idToken) => {
+      void run(() => signInWithGoogleIdToken(idToken));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedOut]);
+
+  /** The saved GPS Insight connection goes first: once the Firebase user is
+   * gone, nothing may touch their documents (and nothing should be left). */
+  async function deleteEverything(u: User) {
+    await deleteCredentials(u.uid);
+    useFleet.getState().setVisible(false);
+    await deleteAccount(u);
+  }
+
   function onSendLink(ev: FormEvent) {
     ev.preventDefault();
     const addr = email.trim();
@@ -146,20 +170,7 @@ export function AccountView() {
           </div>
         </section>
 
-        <section className="rd-account-section">
-          <h2 className="rd-account-h2">Fleet tracking</h2>
-          <div className="rd-account-row">
-            <div>
-              <div className="rd-account-who">GPS Insight</div>
-              <div className="rd-account-meta">
-                Show your fleet's vehicles on the map. Coming soon.
-              </div>
-            </div>
-            <button type="button" className="rd-mini-btn" disabled>
-              Connect
-            </button>
-          </div>
-        </section>
+        <GpsInsightSection user={user} />
 
         <section className="rd-account-section">
           <h2 className="rd-account-h2">Delete account</h2>
@@ -173,7 +184,7 @@ export function AccountView() {
                   type="button"
                   className="rd-account-danger"
                   disabled={busy}
-                  onClick={() => run(() => deleteAccount(user))}
+                  onClick={() => run(() => deleteEverything(user))}
                 >
                   Delete
                 </button>

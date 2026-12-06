@@ -12,6 +12,7 @@
  */
 import { useEffect, useMemo } from 'react';
 import { LayerRow } from '../layers/LayerRow';
+import { FleetSection } from '../layers/FleetRow';
 import { TrailsRow, VegetationRow } from '../layers/TrailsRow';
 import {
   latestRun,
@@ -391,6 +392,7 @@ export function ForecastTab({ corneaId }: { corneaId: string }) {
     <div className="rd-tab-body">
       <MapLayerToggles corneaId={corneaId} />
       <TrafficToggles />
+      <FleetSection />
       <section className="rd-section">
         <WeatherSection />
       </section>
