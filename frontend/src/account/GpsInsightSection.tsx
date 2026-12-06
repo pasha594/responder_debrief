@@ -108,7 +108,7 @@ export function GpsInsightSection({ user }: { user: User }) {
             Open a fire and turn on Fleet vehicles in the Layers tab.
           </div>
         </div>
-        <button type="button" className="rd-mini-btn" disabled={busy} onClick={onDisconnect}>
+        <button type="button" className="rd-account-btn" disabled={busy} onClick={onDisconnect}>
           Disconnect
         </button>
       </div>
@@ -154,10 +154,6 @@ export function GpsInsightSection({ user }: { user: User }) {
         >
           {busy ? 'Checking…' : 'Connect GPS Insight'}
         </button>
-        <p className="rd-account-meta">
-          Saved to your account so it works on every device you sign in on. Only you can read it.
-          Your browser uses it to ask GPS Insight for vehicle positions; they aren't sent to us.
-        </p>
       </form>
     );
   }

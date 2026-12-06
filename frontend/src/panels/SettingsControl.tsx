@@ -3,11 +3,14 @@
  * sidebar's corner, or the bottom sheet's on phones): app theme
  * (dark/light — the machinery lived in the store all along, this is its first
  * UI) and the basemap style, keyless variants per theme (see MAP_STYLES).
- * It also links to the /account page (sign-in, fleet tracking).
+ * It also links to the /account page, and says who is signed in on this
+ * device (account/sessionPeek reads that without loading Firebase). The
+ * address row is ph-no-capture: it never reaches analytics or replay.
  */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAP_STYLES } from '../app/config';
 import { HREF_ACCOUNT } from '../app/router';
+import { peekSignedIn, type SignedIn } from '../account/sessionPeek';
 import { useStore } from '../state/store';
 import { useDismiss } from '../utils/useDismiss';
 
@@ -32,6 +35,15 @@ export function SettingsControl() {
   const [up, setUp] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
+  // Known before the first open (no flicker), refreshed on every open.
+  const [signedIn, setSignedIn] = useState<SignedIn | null>(null);
+  useEffect(() => {
+    let live = true;
+    void peekSignedIn().then((s) => live && setSignedIn(s));
+    return () => {
+      live = false;
+    };
+  }, [open]);
   useDismiss(rootRef, open, close);
 
   return (
@@ -92,9 +104,20 @@ export function SettingsControl() {
           </div>
 
           <div className="rd-settings-label rd-settings-label--gap">Account</div>
-          <a className="rd-settings-style rd-settings-link" href={HREF_ACCOUNT}>
-            Sign in &amp; fleet tracking
-          </a>
+          {signedIn ? (
+            <a
+              className="rd-settings-style rd-settings-link rd-settings-account ph-no-capture"
+              href={HREF_ACCOUNT}
+              title={signedIn.email ?? undefined}
+            >
+              <span className="rd-settings-account-who">{signedIn.email ?? 'Signed in'}</span>
+              <span className="rd-settings-account-sub">Account &amp; fleet tracking</span>
+            </a>
+          ) : (
+            <a className="rd-settings-style rd-settings-link" href={HREF_ACCOUNT}>
+              Sign in &amp; fleet tracking
+            </a>
+          )}
         </div>
       )}
     </div>

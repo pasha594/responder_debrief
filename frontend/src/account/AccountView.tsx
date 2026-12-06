@@ -160,7 +160,7 @@ export function AccountView() {
             </div>
             <button
               type="button"
-              className="rd-mini-btn"
+              className="rd-account-btn"
               disabled={busy}
               onClick={() => run(signOutUser)}
             >
@@ -181,15 +181,15 @@ export function AccountView() {
               <div className="rd-account-actions">
                 <button
                   type="button"
-                  className="rd-account-danger"
+                  className="rd-account-btn rd-account-btn--danger"
                   disabled={busy}
                   onClick={() => run(() => deleteEverything(user))}
                 >
-                  Delete
+                  Delete permanently
                 </button>
                 <button
                   type="button"
-                  className="rd-mini-btn"
+                  className="rd-account-btn"
                   disabled={busy}
                   onClick={() => setConfirmDelete(false)}
                 >
@@ -200,7 +200,11 @@ export function AccountView() {
           ) : (
             <div className="rd-account-row">
               <div className="rd-account-meta">Remove your account and its settings.</div>
-              <button type="button" className="rd-mini-btn" onClick={() => setConfirmDelete(true)}>
+              <button
+                type="button"
+                className="rd-account-btn rd-account-btn--danger"
+                onClick={() => setConfirmDelete(true)}
+              >
                 Delete account
               </button>
             </div>
@@ -257,7 +261,7 @@ export function AccountView() {
             </p>
             <button
               type="button"
-              className="rd-mini-btn"
+              className="rd-account-btn"
               onClick={() => {
                 setSentTo(null);
                 setError(null);
