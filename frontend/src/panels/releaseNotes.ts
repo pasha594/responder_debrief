@@ -27,6 +27,16 @@ export interface ReleaseDay {
 
 export const RELEASE_NOTES: ReleaseDay[] = [
   {
+    date: '2026-12-07',
+    notes: [
+      {
+        title: 'Fleet vehicles show on every device you sign in on',
+        summary:
+          "Once GPS Insight is connected on your account, your vehicles appear on every fire map on any phone or computer where you're signed in, with nothing to turn on. To hide them on one device, turn off Fleet vehicles in the Layers tab.",
+      },
+    ],
+  },
+  {
     date: '2026-12-06',
     notes: [
       {

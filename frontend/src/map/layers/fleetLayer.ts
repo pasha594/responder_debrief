@@ -5,12 +5,17 @@
  * its vehicle label; a tap opens speed, last report and address.
  *
  * Self-driven like the trails layer: it subscribes to fleetStore rather than
- * LayerContext. Mounting costs one empty source and three small images; the
- * first time the layer is switched on it pulls in fleet/fleetSync (the lazy
- * chunk with Firebase and the GPS Insight polling).
+ * LayerContext. Mounting costs one empty source and three small images.
+ *
+ * The layer is on by default wherever the account has GPS Insight connected
+ * (fleetStore). fleet/fleetSync — the lazy chunk with Firebase and the GPS
+ * Insight polling — is pulled in when the layer is on, or, on a device left
+ * on automatic, when someone is signed in here (so it can ask whether their
+ * account is connected). A signed-out visitor never loads it.
  */
 import type { GeoJSONSource, Map as MlMap, MapLayerMouseEvent } from 'maplibre-gl';
 import { Popup } from 'maplibre-gl';
+import { peekSignedIn } from '../../account/sessionPeek';
 import { FLEET_COLOR, FLEET_STALE_COLOR, useFleet } from '../../fleet/fleetStore';
 import { ago, compass, type FleetFC } from '../../fleet/gpsInsight';
 import { routeClickClaims, useStore } from '../../state/store';
@@ -143,7 +148,20 @@ let unsubscribe: (() => void) | null = null;
 let syncRequested = false;
 const handlersInstalled = new WeakSet<MlMap>();
 
-/** Pull in the polling code the first time the layer is actually on. */
+let autoAsked = false;
+
+/** On automatic and not showing: if someone is signed in on this device,
+ * load the sync code so it can ask whether their account is connected (and
+ * turn the layer on if so). Signed out: nothing loads. Once per page. */
+function askIfConnected(map: MlMap): void {
+  if (autoAsked) return;
+  autoAsked = true;
+  void peekSignedIn().then((who) => {
+    if (who && useFleet.getState().pref === 'auto') ensureSync(map);
+  });
+}
+
+/** Pull in the polling code (once). */
 function ensureSync(map: MlMap): void {
   if (syncRequested) return;
   syncRequested = true;
@@ -158,8 +176,9 @@ function ensureSync(map: MlMap): void {
 
 function apply(map: MlMap): void {
   if (!map.getLayer(FLEET_PT)) return;
-  const { visible, vehicles } = useFleet.getState();
+  const { visible, vehicles, pref } = useFleet.getState();
   if (visible) ensureSync(map);
+  else if (pref === 'auto') askIfConnected(map);
   ensureLabelLayer(map, visible);
   if (visible !== lastVisible) {
     lastVisible = visible;

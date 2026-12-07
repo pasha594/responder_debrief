@@ -44,7 +44,13 @@ export function GpsInsightSection({ user }: { user: User }) {
     setSaved(undefined);
     setLoadFailed(false);
     loadCredentials(user.uid)
-      .then((c) => live && setSaved(c))
+      .then((c) => {
+        if (!live) return;
+        setSaved(c);
+        // Tell the map layer what this account has (it is on by default
+        // wherever GPS Insight is connected).
+        useFleet.getState().setConnected(!!c);
+      })
       .catch(() => {
         if (!live) return;
         setLoadFailed(true);
@@ -69,8 +75,8 @@ export function GpsInsightSection({ user }: { user: User }) {
       setSaved({ username: u, appToken: t, connectedAt: Date.now() });
       setCount(vehicles.length);
       setAppToken('');
-      // Show them on the map the next time a fire is opened.
-      useFleet.getState().setVisible(true);
+      // On by default from here on, on this and every signed-in device.
+      useFleet.getState().setConnected(true, { resetPref: true });
     } catch (e) {
       setError(describe(e));
     } finally {
@@ -85,7 +91,7 @@ export function GpsInsightSection({ user }: { user: User }) {
       await deleteCredentials(user.uid);
       setSaved(null);
       setCount(null);
-      useFleet.getState().setVisible(false);
+      useFleet.getState().setConnected(false, { resetPref: true });
     } catch (e) {
       setError(describe(e));
     } finally {
@@ -105,7 +111,8 @@ export function GpsInsightSection({ user }: { user: User }) {
             Signed in to GPS Insight as {saved.username}.
             {count !== null &&
               ` ${count === 1 ? '1 vehicle is' : `${count} vehicles are`} reporting a position.`}{' '}
-            Open a fire and turn on Fleet vehicles in the Layers tab.
+            Your vehicles now show on every fire map, on any device you sign in on. To hide them
+            on a device, turn off Fleet vehicles in the Layers tab.
           </div>
         </div>
         <button type="button" className="rd-account-btn" disabled={busy} onClick={onDisconnect}>

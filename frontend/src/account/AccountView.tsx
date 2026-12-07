@@ -115,7 +115,7 @@ export function AccountView() {
    * gone, nothing may touch their documents (and nothing should be left). */
   async function deleteEverything(u: User) {
     await deleteCredentials(u.uid);
-    useFleet.getState().setVisible(false);
+    useFleet.getState().setConnected(false, { resetPref: true });
     await deleteAccount(u);
   }
 
@@ -162,7 +162,12 @@ export function AccountView() {
               type="button"
               className="rd-account-btn"
               disabled={busy}
-              onClick={() => run(signOutUser)}
+              onClick={() =>
+                run(async () => {
+                  await signOutUser();
+                  useFleet.getState().setConnected(false); // nobody's fleet to show now
+                })
+              }
             >
               Sign out
             </button>
