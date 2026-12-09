@@ -4,8 +4,9 @@
  * Insight fleet tracking, GpsInsightSection). Reached from the settings gear;
  * the sign-in email links and Google redirects land here too.
  *
- * The whole page is `ph-no-capture`: email addresses never reach session
- * replay or autocapture.
+ * The whole page is `ph-no-capture`: nothing typed or shown here reaches
+ * session replay or autocapture. Who signed in reaches PostHog only through
+ * the deliberate identify call (recordSignIn; see app/analytics.ts).
  */
 import { useEffect, useState, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
@@ -23,7 +24,10 @@ import {
   signOutUser,
   storedLinkEmail,
   watchUser,
+  type SignInResult,
 } from './auth';
+import { identifyUser, resetUser, track } from '../app/analytics';
+import { accountProps } from './analyticsIdentity';
 import { GpsInsightSection } from './GpsInsightSection';
 import { showOneTap } from './oneTap';
 import { deleteCredentials } from '../fleet/credentials';
@@ -39,6 +43,14 @@ function GoogleG() {
       <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
     </svg>
   );
+}
+
+/** A completed sign-in → PostHog: who it is first, then the event, so the
+ * event lands on that person. New accounts count as sign-ups. */
+function recordSignIn(r: SignInResult | null): void {
+  if (!r) return;
+  identifyUser(r.uid, accountProps(r.email, r.provider));
+  track(r.isNewUser ? 'account_signed_up' : 'account_signed_in', { method: r.method });
 }
 
 /** Drop the link's one-time code from the address bar once it's been used. */
@@ -72,7 +84,9 @@ export function AccountView() {
   );
 
   useEffect(() => {
-    finishRedirect().catch((e) => setError(describeAuthError(e)));
+    finishRedirect()
+      .then(recordSignIn)
+      .catch((e) => setError(describeAuthError(e)));
     if (!isEmailLinkLanding()) return;
     const stored = storedLinkEmail();
     if (!stored) {
@@ -81,6 +95,7 @@ export function AccountView() {
     }
     setBusy(true);
     finishEmailLink(stored)
+      .then(recordSignIn)
       .catch((e) => setError(describeAuthError(e)))
       .finally(() => {
         setBusy(false);
@@ -106,7 +121,7 @@ export function AccountView() {
   useEffect(() => {
     if (!signedOut || isEmailLinkLanding()) return;
     return showOneTap((idToken) => {
-      void run(() => signInWithGoogleIdToken(idToken));
+      void run(async () => recordSignIn(await signInWithGoogleIdToken(idToken)));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedOut]);
@@ -117,6 +132,8 @@ export function AccountView() {
     await deleteCredentials(u.uid);
     useFleet.getState().setConnected(false, { resetPref: true });
     await deleteAccount(u);
+    track('account_deleted');
+    resetUser(); // this device browses anonymously from here on
   }
 
   function onSendLink(ev: FormEvent) {
@@ -125,6 +142,7 @@ export function AccountView() {
     if (!addr) return;
     run(async () => {
       await sendEmailLink(addr);
+      track('account_email_link_sent');
       setSentTo(addr);
     });
   }
@@ -135,7 +153,7 @@ export function AccountView() {
     if (!addr) return;
     run(async () => {
       try {
-        await finishEmailLink(addr);
+        recordSignIn(await finishEmailLink(addr));
       } finally {
         // The link is single-use either way: back to the normal options
         // (with the error, if any, and the address still filled in).
@@ -166,6 +184,8 @@ export function AccountView() {
                 run(async () => {
                   await signOutUser();
                   useFleet.getState().setConnected(false); // nobody's fleet to show now
+                  track('account_signed_out');
+                  resetUser(); // a fresh anonymous visitor from here on
                 })
               }
             >
@@ -249,7 +269,7 @@ export function AccountView() {
           type="button"
           className="rd-account-google"
           disabled={busy}
-          onClick={() => run(signInWithGoogle)}
+          onClick={() => run(async () => recordSignIn(await signInWithGoogle()))}
         >
           <GoogleG />
           Continue with Google

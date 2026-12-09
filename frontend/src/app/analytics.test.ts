@@ -2,12 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   _pageLoadCountForTest,
   _resetForTest,
+  identifyUser,
   resetScope,
+  resetUser,
+  setUserProperties,
   track,
   trackOncePer,
 } from './analytics';
 
-const sdk = vi.hoisted(() => ({ init: vi.fn(), capture: vi.fn() }));
+const sdk = vi.hoisted(() => ({
+  init: vi.fn(),
+  capture: vi.fn(),
+  identify: vi.fn(),
+  setPersonProperties: vi.fn(),
+  reset: vi.fn(),
+}));
 vi.mock('posthog-js', () => ({ default: sdk }));
 
 // No VITE_POSTHOG_KEY in tests by default → track() short-circuits, so the
@@ -22,6 +31,16 @@ describe('analytics without a key', () => {
     resetScope('fire-view');
     trackOncePer('fire-view', 'draw_used', { tool: 'marker' });
     expect(_pageLoadCountForTest()).toBe(0); // keyless: nothing counted
+  });
+
+  it('identify, person properties and reset are no-ops without a key', () => {
+    for (const fn of Object.values(sdk)) fn.mockReset();
+    identifyUser('uid-1', { email: 'crew@example.gov' });
+    setUserProperties({ gps_insight_connected: true });
+    resetUser();
+    expect(sdk.identify).not.toHaveBeenCalled();
+    expect(sdk.setPersonProperties).not.toHaveBeenCalled();
+    expect(sdk.reset).not.toHaveBeenCalled();
   });
 
   it('track is safe without a key (no queue growth, no network)', () => {
@@ -39,8 +58,7 @@ describe('analytics with a key', () => {
   }
 
   beforeEach(() => {
-    sdk.init.mockReset();
-    sdk.capture.mockReset();
+    for (const fn of Object.values(sdk)) fn.mockReset();
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -93,4 +111,46 @@ describe('analytics with a key', () => {
     vi.useRealTimers();
     expect(a._pendingCountForTest()).toBe(100); // MAX_PENDING
   });
+  it('identifies a signed-in visitor before the queued events replay', async () => {
+    const a = await freshModule();
+    a.track('fire_opened', { fire: 'x' });
+    a.identifyUser('uid-1', { email: 'crew@example.gov', auth_provider: 'google', has_account: true });
+    a.setUserProperties({ gps_insight_connected: true });
+    expect(sdk.identify).not.toHaveBeenCalled();
+
+    await a._loadForTest();
+
+    expect(sdk.identify).toHaveBeenCalledWith('uid-1', {
+      email: 'crew@example.gov',
+      auth_provider: 'google',
+      has_account: true,
+    });
+    expect(sdk.setPersonProperties).toHaveBeenCalledWith({ gps_insight_connected: true });
+    const order = (fn: { mock: { invocationCallOrder: number[] } }) => fn.mock.invocationCallOrder[0];
+    expect(order(sdk.identify)).toBeLessThan(order(sdk.capture));
+    expect(sdk.reset).not.toHaveBeenCalled();
+  });
+
+  it('a sign-out before load drops the pending identity and resets', async () => {
+    const a = await freshModule();
+    a.identifyUser('uid-1', { email: 'crew@example.gov' });
+    a.setUserProperties({ gps_insight_connected: true });
+    a.resetUser();
+    await a._loadForTest();
+    expect(sdk.reset).toHaveBeenCalledTimes(1);
+    expect(sdk.identify).not.toHaveBeenCalled();
+    expect(sdk.setPersonProperties).not.toHaveBeenCalled();
+  });
+
+  it('after load, identity calls go straight to the SDK', async () => {
+    const a = await freshModule();
+    await a._loadForTest();
+    a.identifyUser('uid-2', { email: 'b@example.gov' });
+    a.setUserProperties({ gps_insight_connected: false });
+    a.resetUser();
+    expect(sdk.identify).toHaveBeenCalledWith('uid-2', { email: 'b@example.gov' });
+    expect(sdk.setPersonProperties).toHaveBeenCalledWith({ gps_insight_connected: false });
+    expect(sdk.reset).toHaveBeenCalledTimes(1);
+  });
 });
+

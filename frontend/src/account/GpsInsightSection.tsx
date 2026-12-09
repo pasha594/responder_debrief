@@ -17,6 +17,7 @@ import {
 } from '../fleet/credentials';
 import { useFleet } from '../fleet/fleetStore';
 import { GpsiError, fetchVehicles, login } from '../fleet/gpsInsight';
+import { setUserProperties, track } from '../app/analytics';
 
 function describe(e: unknown): string {
   if (e instanceof GpsiError) {
@@ -50,6 +51,7 @@ export function GpsInsightSection({ user }: { user: User }) {
         // Tell the map layer what this account has (it is on by default
         // wherever GPS Insight is connected).
         useFleet.getState().setConnected(!!c);
+        setUserProperties({ gps_insight_connected: !!c });
       })
       .catch(() => {
         if (!live) return;
@@ -77,6 +79,8 @@ export function GpsInsightSection({ user }: { user: User }) {
       setAppToken('');
       // On by default from here on, on this and every signed-in device.
       useFleet.getState().setConnected(true, { resetPref: true });
+      setUserProperties({ gps_insight_connected: true });
+      track('gps_insight_connected', { vehicles: vehicles.length });
     } catch (e) {
       setError(describe(e));
     } finally {
@@ -92,6 +96,8 @@ export function GpsInsightSection({ user }: { user: User }) {
       setSaved(null);
       setCount(null);
       useFleet.getState().setConnected(false, { resetPref: true });
+      setUserProperties({ gps_insight_connected: false });
+      track('gps_insight_disconnected');
     } catch (e) {
       setError(describe(e));
     } finally {

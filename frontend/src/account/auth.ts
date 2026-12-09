@@ -13,6 +13,7 @@ import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
   deleteUser,
+  getAdditionalUserInfo,
   getAuth,
   getRedirectResult,
   isSignInWithEmailLink,
@@ -26,7 +27,9 @@ import {
   signOut,
   type Auth,
   type User,
+  type UserCredential,
 } from 'firebase/auth';
+import { providerOf, type AuthProvider } from './sessionPeek';
 import { FIREBASE_CONFIG, SELF_HOSTED_AUTH_DOMAIN } from '../app/config';
 import { HREF_ACCOUNT } from '../app/router';
 
@@ -64,32 +67,58 @@ function googleProvider(): GoogleAuthProvider {
   return p;
 }
 
-export async function signInWithGoogle(): Promise<void> {
+export type SignInMethod = 'google' | 'google_one_tap' | 'email_link';
+
+/** What a completed sign-in tells analytics (AccountView records it). */
+export interface SignInResult {
+  uid: string;
+  email: string | null;
+  provider: AuthProvider;
+  method: SignInMethod;
+  /** First sign-in ever: Firebase just created the account. */
+  isNewUser: boolean;
+}
+
+function resultOf(cred: UserCredential, method: SignInMethod): SignInResult {
+  return {
+    uid: cred.user.uid,
+    email: cred.user.email,
+    provider: providerOf(cred.user.providerData),
+    method,
+    isNewUser: getAdditionalUserInfo(cred)?.isNewUser ?? false,
+  };
+}
+
+/** Null when the page is leaving for Google (redirect): the result then
+ * arrives through finishRedirect on the way back. */
+export async function signInWithGoogle(): Promise<SignInResult | null> {
   const a = getAppAuth();
   if (SELF_HOSTED && isStandalone()) {
     await signInWithRedirect(a, googleProvider());
-    return;
+    return null;
   }
   try {
-    await signInWithPopup(a, googleProvider());
+    return resultOf(await signInWithPopup(a, googleProvider()), 'google');
   } catch (e) {
     if (SELF_HOSTED && errorCode(e) === 'auth/popup-blocked') {
       await signInWithRedirect(a, googleProvider());
-      return;
+      return null;
     }
     throw e;
   }
 }
 
 /** Google One Tap (oneTap.ts) hands over a Google ID token. */
-export async function signInWithGoogleIdToken(idToken: string): Promise<void> {
-  await signInWithCredential(getAppAuth(), GoogleAuthProvider.credential(idToken));
+export async function signInWithGoogleIdToken(idToken: string): Promise<SignInResult> {
+  const cred = await signInWithCredential(getAppAuth(), GoogleAuthProvider.credential(idToken));
+  return resultOf(cred, 'google_one_tap');
 }
 
-/** Surfaces an error from a redirect sign-in that just returned (the user
- * itself arrives through watchUser). */
-export async function finishRedirect(): Promise<void> {
-  await getRedirectResult(getAppAuth());
+/** A redirect sign-in that just returned (null when this load isn't one);
+ * throws its error, if any. */
+export async function finishRedirect(): Promise<SignInResult | null> {
+  const cred = await getRedirectResult(getAppAuth());
+  return cred ? resultOf(cred, 'google') : null;
 }
 
 // The address a link was sent to, so opening the link on this device
@@ -125,13 +154,14 @@ export function storedLinkEmail(): string | null {
   }
 }
 
-export async function finishEmailLink(email: string): Promise<void> {
-  await signInWithEmailLink(getAppAuth(), email, window.location.href);
+export async function finishEmailLink(email: string): Promise<SignInResult> {
+  const cred = await signInWithEmailLink(getAppAuth(), email, window.location.href);
   try {
     localStorage.removeItem(EMAIL_KEY);
   } catch {
     /* ignore */
   }
+  return resultOf(cred, 'email_link');
 }
 
 export async function signOutUser(): Promise<void> {

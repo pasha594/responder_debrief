@@ -27,6 +27,16 @@ export interface ReleaseDay {
 
 export const RELEASE_NOTES: ReleaseDay[] = [
   {
+    date: '2026-12-09',
+    notes: [
+      {
+        title: 'Privacy policy update',
+        summary:
+          "If you're signed in, the site's usage statistics are now linked to your account (your account ID and email address) so we can see how fleet tracking and other account features are used. Signed out, nothing changes. Details on the Privacy page.",
+      },
+    ],
+  },
+  {
     date: '2026-12-07',
     notes: [
       {

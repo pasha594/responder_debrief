@@ -17,6 +17,14 @@
  *     scope (e.g. once per fire view), for anything a user repeats rapidly.
  *
  * Disabled entirely without a key (dev builds log to console.debug instead).
+ *
+ * Signed-in visitors (owner's call, 2026-12-09): PostHog is told who they are
+ * — Firebase user ID as the distinct id, with their email, sign-in method and
+ * whether GPS Insight is connected as person properties — so account
+ * features can be measured per person. identifyUser / setUserProperties /
+ * resetUser queue like events until the SDK arrives, and are applied BEFORE
+ * the queued events replay, so those land on the identified person too.
+ * Signed-out visitors stay anonymous. The privacy policy says all this.
  */
 import type { PostHog } from 'posthog-js';
 
@@ -37,6 +45,10 @@ const IDLE_TIMEOUT_MS = 3000;
 
 let client: PostHog | null = null;
 let pending: [string, Record<string, unknown>][] = [];
+/** Identity work called before the SDK loaded, applied on load. */
+let pendingReset = false;
+let pendingIdentity: { id: string; props: Record<string, unknown> } | null = null;
+let pendingPersonProps: Record<string, unknown> = {};
 let loading: Promise<void> | null = null;
 let pageLoadCount = 0;
 let minuteCount = 0;
@@ -101,6 +113,13 @@ function load(): Promise<void> {
         persistence: 'localStorage',
       });
       client = posthog;
+      // Who this is first, so the queued events below land on that person.
+      if (pendingReset) posthog.reset();
+      if (pendingIdentity) posthog.identify(pendingIdentity.id, pendingIdentity.props);
+      if (Object.keys(pendingPersonProps).length) posthog.setPersonProperties(pendingPersonProps);
+      pendingReset = false;
+      pendingIdentity = null;
+      pendingPersonProps = {};
       // Queued events replay WITHOUT their original timestamps on purpose:
       // they predate the session the SDK just started, and PostHog drops
       // events that are older than their session's id from session stats.
@@ -122,6 +141,45 @@ function load(): Promise<void> {
     }
   })();
   return loading;
+}
+
+/**
+ * This visitor is a signed-in account: `id` is the Firebase user ID, `props`
+ * become person properties (email, auth_provider, …). Safe to call on every
+ * page load; repeating it for the same person changes nothing.
+ */
+export function identifyUser(id: string, props: Record<string, unknown> = {}): void {
+  if (!KEY) {
+    if (import.meta.env.DEV) console.debug('[analytics] identify', id, props);
+    return;
+  }
+  if (client) client.identify(id, props);
+  else pendingIdentity = { id, props: { ...props } };
+}
+
+/** Person properties on the identified visitor (e.g. gps_insight_connected). */
+export function setUserProperties(props: Record<string, unknown>): void {
+  if (!KEY) {
+    if (import.meta.env.DEV) console.debug('[analytics] person', props);
+    return;
+  }
+  if (client) client.setPersonProperties(props);
+  else Object.assign(pendingPersonProps, props);
+}
+
+/** Signed out: back to a fresh anonymous visitor (PostHog's logout call). */
+export function resetUser(): void {
+  if (!KEY) {
+    if (import.meta.env.DEV) console.debug('[analytics] reset');
+    return;
+  }
+  if (client) {
+    client.reset();
+    return;
+  }
+  pendingReset = true;
+  pendingIdentity = null;
+  pendingPersonProps = {};
 }
 
 /** Load the SDK once the page has loaded and the browser is idle. */
@@ -147,6 +205,9 @@ export function _resetForTest(): void {
   minuteCount = 0;
   minuteStart = 0;
   oncePerScope.clear();
+  pendingReset = false;
+  pendingIdentity = null;
+  pendingPersonProps = {};
 }
 export function _pageLoadCountForTest(): number {
   return pageLoadCount;

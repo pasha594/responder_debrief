@@ -17,7 +17,7 @@ import {
 } from '../app/router';
 import { DisclaimerFooter } from './DisclaimerFooter';
 
-const LAST_UPDATED = 'December 6, 2026';
+const LAST_UPDATED = 'December 9, 2026';
 const OPERATOR = 'Cornea, Inc.';
 const ADDRESS = 'PO Box 231076, New York, NY 10023';
 const INFO_EMAIL = 'info@cornea.is';
@@ -68,7 +68,10 @@ export function PrivacyView() {
         <ul>
           <li>You don't need an account to use the maps, forecasts or any other fire information.</li>
           <li>We don't show ads and we don't sell your personal information.</li>
-          <li>We collect anonymous usage analytics to see which features help and what breaks.</li>
+          <li>
+            We collect usage analytics to see which features help and what breaks. If you're
+            signed in, they are linked to your account.
+          </li>
           <li>
             Downloads for offline use, maps you add, drawings and settings stay on your device.
             They are never uploaded to us.
@@ -88,8 +91,14 @@ export function PrivacyView() {
           and device and browser details. PostHog may also record how pages are used (session
           replay) so we can find and fix problems; text you type is masked, and the account page
           and any maps you add are excluded from recording. Analytics uses an identifier kept in
-          your browser's local storage, not cookies, and is not linked to your name or email
-          address.
+          your browser's local storage, not cookies.
+        </p>
+        <p>
+          If you're signed in, we link your analytics to your account so we can understand how
+          account features such as fleet tracking are used: PostHog receives your account ID,
+          your email address, how you sign in (Google or email link), whether you've connected
+          GPS Insight, and when you sign up, sign in, sign out or connect GPS Insight. If you're
+          not signed in, your analytics are not linked to your name or email address.
         </p>
 
         <h3>Account information</h3>

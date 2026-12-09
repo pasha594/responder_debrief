@@ -36,6 +36,7 @@ import { initOfflinePacks, installOfflineFetch } from './offline/packs';
 import { initUserMaps } from './userMaps/session';
 import { installFileDropGuard } from './panels/tabs/MyMapsSection';
 import { startAnalytics } from './app/analytics';
+import { identifySignedInVisitor } from './account/analyticsIdentity';
 
 // Offline packs: wrap fetch before anything (map, queries) issues a request,
 // then hydrate the pack index from OPFS in the background.
@@ -78,3 +79,4 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 // Analytics last: the PostHog SDK loads once the page is up and idle.
 startAnalytics();
+identifySignedInVisitor(); // signed-in visitors are known to PostHog by account

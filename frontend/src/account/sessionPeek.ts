@@ -20,9 +20,23 @@ const DB = 'firebaseLocalStorageDb';
 const STORE = 'firebaseLocalStorage';
 export const SESSION_KEY = `firebase:authUser:${FIREBASE_CONFIG.apiKey}:[DEFAULT]`;
 
+export type AuthProvider = 'google' | 'email';
+
 export interface SignedIn {
+  /** The Firebase user ID. */
+  uid: string;
   /** Null for the rare account with no address on file. */
   email: string | null;
+  /** How the account signs in: Google, or a link sent by email. */
+  provider: AuthProvider;
+}
+
+/** Firebase providerData → our two sign-in methods. */
+export function providerOf(providerData: unknown): AuthProvider {
+  const list = Array.isArray(providerData) ? providerData : [];
+  return list.some((p) => (p as { providerId?: unknown } | null)?.providerId === 'google.com')
+    ? 'google'
+    : 'email';
 }
 
 /** A stored session record (IndexedDB row, or `{ value }` around the
@@ -30,9 +44,13 @@ export interface SignedIn {
 export function signedInFromRecord(rec: unknown): SignedIn | null {
   const value = (rec as { value?: unknown } | null | undefined)?.value;
   if (typeof value !== 'object' || value === null) return null;
-  const u = value as { uid?: unknown; email?: unknown };
+  const u = value as { uid?: unknown; email?: unknown; providerData?: unknown };
   if (typeof u.uid !== 'string' || !u.uid) return null;
-  return { email: typeof u.email === 'string' && u.email ? u.email : null };
+  return {
+    uid: u.uid,
+    email: typeof u.email === 'string' && u.email ? u.email : null,
+    provider: providerOf(u.providerData),
+  };
 }
 
 function fromLocalStorage(): SignedIn | null {

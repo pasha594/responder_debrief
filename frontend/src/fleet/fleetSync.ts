@@ -23,6 +23,7 @@ import { watchUser } from '../account/auth';
 import { loadCredentials, type GpsiCredentials } from './credentials';
 import { useFleet } from './fleetStore';
 import { GpsiError, fetchVehicles, login, toFeatureCollection } from './gpsInsight';
+import { setUserProperties } from '../app/analytics';
 
 export const POLL_MS = 60_000;
 
@@ -72,7 +73,10 @@ async function tick(): Promise<void> {
   const forUid = uid;
   if (fleet.visible && !fleet.vehicles) fleet.set({ status: 'loading' });
   try {
-    if (creds === undefined) creds = await loadCredentials(forUid);
+    if (creds === undefined) {
+      creds = await loadCredentials(forUid);
+      setUserProperties({ gps_insight_connected: !!creds }); // PostHog person property
+    }
     if (uid !== forUid) return; // signed out or switched user while we waited
 
     if (!creds) {
