@@ -5,14 +5,14 @@ Audience: primarily wildland fire professionals (crews, hotshots, IMTs (Incident
 Constraints agreed: hosting may move off GitHub Pages; one developer plus Claude does the work; goals are active users and sign-ups, a paid product later, and credibility with agencies. Capturing broad public traffic is **not** a goal.
 
 Sizing scale (one developer plus Claude): **S** ≤ 2 days · **M** 3–7 days · **L** 1–3 weeks · **XL** > 3 weeks.
-Impact scale: **Critical** (nothing else works without it) · **High** · **Medium** · **Low**.
+Impact scale: **Critical** (nothing else works without it) · **Very high** (the largest single sources of traffic or authority) · **High** · **Medium** · **Low**.
 
 ---
 
 ## 1. TL;DR
 
 1. **Google can index almost nothing today.** Every fire page returns HTTP **404**, there is no `robots.txt` or sitemap, the fire list has no crawlable links, and every URL has the same title. Until this is fixed, content and link work cannot pay off. Fixing it is about 3–4 weeks of work (Phase 1).
-2. **Compete for the professional layer of wildfire search, not the public one.** Incibrief has content nobody else packages well: incident-team PDF maps (IAP (Incident Action Plan), operations, briefing, evacuation, IR (infrared)), spread forecasts, sit-report resource numbers, and an archive of about 2,900 maps across about 84 fires. Target queries where the searcher wants that ("[fire] IAP", "[fire] IR map", "[fire] spread forecast", "IMSR", "NWCG map symbols", "offline fire maps"). Do not fight InciWeb, news sites, Watch Duty or the sister site fires.cornea.is for "[fire] map" and "[state] fire map".
+2. **Compete for the professional layer of wildfire search, not the public one.** Public per-fire search is crowded by Watch Duty, InciWeb and at least five server-rendered aggregators. Professional per-fire searches ("[fire] IAP map", "[fire] IR map") currently land on raw FTP directory listings and filename-titled PDFs, because nothing better exists. Incibrief already has what those searchers want: incident-team PDF maps (IAP (Incident Action Plan), operations, briefing, evacuation, IR (infrared)), spread forecasts, sit-report resource numbers, and an archive of about 2,900 maps across about 84 fires. Target queries where the searcher wants that ("[fire] IAP map", "[fire] IR map", "[fire] progression map", "[fire] spread forecast", "IMSR", "NWCG map symbols", "offline fire maps"). Do not fight InciWeb, news sites, Watch Duty or the sister site fires.cornea.is for "[fire] map" and "[state] fire map".
 3. **Copy a playbook that has already worked in this organization.** fires.cornea.is (same PostHog organization) launched in June 2026. It earned about 755,000 organic search sessions from June to November with server-rendered state and fire pages, unique titles, sitemaps and daily AI summaries. Incibrief should reuse those mechanics and aim at different keywords, and a contextual link from each Cornea fire page to the matching Incibrief page is the cheapest authority win available.
 4. **Timing matters more than usual.** Organic traffic in this niche is about 40× higher in July than in November. Ship the foundations December–February so pages are indexed and trusted before the Southwest season (April–May) and the West's peak (June–October).
 5. **Brand:** standardize on **Incibrief** (matches the domain, unique and ownable). Today the site uses four names.
@@ -52,9 +52,64 @@ Impact scale: **Critical** (nothing else works without it) · **High** · **Medi
 
 ## 4. Competitors and keyword landscape
 
-_To be filled in from the competitor and SERP (search engine results page) research._
+Sources: two research passes on 9 December 2026, one on competitors and one on keywords. They used live Google autocomplete (about 250 seed phrases), Semrush's public domain-overview pages (US, October 2026), search results, and fetched HTML. Google Trends and Reddit blocked automated access. Search positions are indicative, not live rank tracking.
 
-### 4.1 Benchmark: fires.cornea.is (same PostHog organization)
+### 4.1 Who competes, and how
+
+| Competitor | Audience | Indexable per-fire pages? | Strength | Weakness Incibrief can use |
+|---|---|---|---|---|
+| **Watch Duty** | Public, pros (Pro tier ~$79–99/yr), utilities, insurers | **Mostly no.** App pages (`app.watchduty.org/i/…`) are a JavaScript shell with no title; a handful of hand-built `/incident/…` pages | Huge authority: TIME100, NPR/Bloomberg coverage, .gov "recommended app" pages, #1 in the App Store. One thin hand-built page ranked #1 for "Ross Fire map Texas". | No IAP/ops/IR maps, no spread forecasts, no crew workflows; blog is mostly press reposts; titles and meta descriptions are weak |
+| **InciWeb** | Public, media, pros | Yes (server-rendered, .gov) | Official source; maps-gallery sub-pages rank for "[fire] IAP map" | Titles like "Orprd Rowe Creek Complex Information \| InciWeb"; generic H1; no structured data; gallery is images, not a map |
+| **CAL FIRE** | Californians | Yes | State authority, facts in the HTML | California only; duplicate tracking-parameter URLs. Its new public app AwareCA (by Intterra) is an app shell with no SEO |
+| **fires.cornea.is** | Public | Yes (~5,000 fire pages, state and near-city pages) | See 4.4. #1 for "minnesota wildfires" | Public intent only. Same organization: coordinate with it, don't compete |
+| **currentwildfires.com, morethanjustparks.com, firerisk.ai** | Public, homeowners | Yes, programmatic, with Place/NewsArticle/FAQ markup | Rank for "[fire] map / acres / containment" | Nothing for professionals; firerisk.ai shows quality bugs ("Sinlahekin Fire Fire") |
+| **ftp.wildfire.gov** | Pros | Folders and PDFs only | .gov; raw PDFs and "Index of /public/incident_specific_maps/…" listings rank for IAP, IR and map queries | Filenames as titles, no dates or context. **This is the result Incibrief should replace.** |
+| **NIFC / NASA FIRMS** | Pros, scientists | No | .gov; IMSR PDFs rank for fire names | JavaScript maps; PDFs only |
+| **Pyrecast / Pyregence** | Utilities, FBANs | **No:** a client-only app | The forecast source | No per-fire forecast ranks anywhere for "wildfire spread forecast" |
+| **IGNIS (Bridger Aerospace)** | Crews | No (app stores only) | Closest crew competitor: GeoPDFs, offline, mesh networking | No web presence for search |
+| **Topo Fire, Avenza, CalTopo** | Crews | No | App-store listings; CalTopo has a good "wildland fire information" guide | Avenza is now paywalled for GeoPDF imports (2026 report) |
+| **FireWhat, FireMappers** | (formerly crews) | — | — | **Gone:** firewhat.com now serves casino spam, and FireMappers is a bare ArcGIS page. Their former audience has nowhere to land. |
+| **Technosylva, Intterra, Pano, Overstory, Genasys, Perimeter** | Agencies, utilities | No | Enterprise brand and partner pages | Rank only for their own brand names |
+| **First Street, Redfin, Zillow, Verisk FireLine** | Real estate, insurance | No (address risk scores) | Dominate "wildfire risk by address" | Static risk scores, not live incidents |
+
+### 4.2 Where professional searches land today
+
+These professional queries currently land on poor results. The weak results are the opportunity:
+
+| Query | What ranks now |
+|---|---|
+| "Park Fire IAP map" | InciWeb gallery pages only |
+| "Big Grass Fire map", "Rowe Creek Complex IAP/IR" | Raw FTP directory listings ("Index of /public/incident_specific_maps/…") |
+| "incident action plan wildfire IAP download" | Raw PDFs titled by filename ("8.25 Spring Creek IAP Final.pdf") |
+| "wildfire spread forecast map" | NPR, NWS outlooks, USGS WFSP, Windy; **no per-fire forecast** |
+| "best apps for wildland firefighters" | A 2016 cheat sheet listing dead apps; app-store pages |
+| "avenza alternative free", "geopdf viewer" | Forum threads and blog posts |
+| "how to get IAP from ftp" | Old GACC PDFs from 2008–2014 |
+| "escape routes wildland fire", "fuel model 9" | Research papers; static early-2000s GACC pages |
+
+Timely change: **since June 2026, full IAPs under `incident_specific_data` need a FAMAuth login (PIV card or Login.gov), while `incident_specific_maps` stays public.** Crews will search for a way round that friction. Incibrief's pages should promise "IAP maps", which is accurate, and a guide explaining the change has almost no competition.
+
+### 4.3 Keyword clusters
+
+Volumes: **V** = Semrush US monthly estimate (verified); otherwise relative estimates from autocomplete depth and search-results makeup.
+
+| Cluster | Examples | Demand | Difficulty | Fit | Page that targets it |
+|---|---|---|---|---|---|
+| Per-incident, public | "[fire] fire", "[fire] fire map", "[fire] evacuation map" | Very high, spiky ("aspen acres fire" 60.5k V; "spokane fires" 90.5k V) | Very hard (Watch Duty, InciWeb, CAL FIRE, TV, Newsweek, Google's own fire box) | Partial | Not targeted; fire pages link to official evacuation sources |
+| **Per-incident, professional** | "[fire] IAP map", "[fire] ops/briefing map", "[fire] IR map", "[fire] progression map", "which way is [fire] moving", "[fire] spread map", "[fire] perimeter shapefile", "structures destroyed in [fire]" | Low per fire (tens to hundreds a month) × hundreds of fires; progression maps searched for years | **Low–Medium** | **Strong** | 2.1 fire pages, 2.2 map libraries |
+| FTP and IAP access | "nifc ftp", "ftp.wildfire.gov", "famauth", "iap fire map", "nirops", "infrared fire map" | Low–Medium ("inciweb" 18.1k V, "nifc" 5.4k V as adjacent navigation) | Low | Strong | 3.3 guide #1, 2.2 |
+| Crew apps and tools | "best apps for wildland firefighters", "avenza alternative free", "geopdf viewer", "caltopo fire layer", "watch duty alternative", "safety zone calculator app" | Low–Medium ("avenza" 1.6k V) | Low–Medium | Strong | 3.1 feature pages, 3.3 guide #2 |
+| Spread modeling | "elmfire", "fire spread model", "wildfire forecast map", "rate of spread chains per hour" | Low–Medium | Medium | Strong | 3.1, 3.3, per-fire forecast sections |
+| Fire weather | "hrrr smoke map", "red flag warning map", "haines index today" | High for smoke and red flag; Low–Medium for HRRR, Haines, ERC | Hard (NWS, AirNow) / Medium (HRRR) | Partial | 3.3 explainers only; not red-flag head terms |
+| Professional reference | "anderson 13 fuel models", "fuel model 9", "LCES", "escape routes wildland fire", "what does percent containment mean", "nwcg map symbols", "irpg 2026" | Medium for containment and the 10/18 orders; Low otherwise | Hard for 10/18 (NWCG, Quizlet); **Low** for fuel models and escape routes | Strong when linked to a live layer | 3.3, 3.4 |
+| National and area | "IMSR", "NIFC sit report", "national preparedness level", "[GACC] incidents" | Low–Medium, in season | Low–Medium (IMSR PDFs rank) | Strong | 2.3, 2.4 |
+| Geographic, public | "wildfire map" (301k V), "fires near me" (74k V), "oregon fire map" (27.1k V), "colorado fires" (40.5k V) | Very high | Head terms very hard; state terms winnable (Frontline, Cornea, WFCA rank #1) | Strong on data, weak on difference | Leave to Cornea (2.6 optional) |
+| Utilities | "psps map", "wildfire situational awareness for utilities" | High but navigational to utilities / Low | Hard / vendor results | Weak / Partial | `/for/utilities` landing page only |
+| Real estate and insurance | "wildfire risk by address", "fire hazard severity zone map" | High | Hard (First Street, CAL FIRE, Redfin) | Weak (static risk) | Not targeted; 5.2 history lookup and structure exposure instead |
+
+Seasonality is steep: October traffic fell 24–43% from September across Watch Duty, wildfire.gov and wfca.com, and Cornea fell ~40× from July to November.
+
+### 4.4 Benchmark: fires.cornea.is (same PostHog organization)
 
 | Metric (June–early December 2026) | Value |
 |---|---|
@@ -70,6 +125,14 @@ Lessons:
 - **A new domain can rank fast for fire queries.** Cornea's first sessions were 12 June 2026, and it had 467k organic sessions by July. Every new fire is a fresh results page where Google favors new, specific, current content, so domain age matters less than usual.
 - **State pages ("[state] fire map") are the volume, but that is Cornea's territory and public intent.** Incibrief should take the professional slice and link with Cornea rather than compete with it.
 
+### 4.5 What this means
+
+1. **Public per-fire search is crowded.** At least five server-rendered aggregators plus Watch Duty's authority compete for it. **Professional per-fire search is effectively unserved:** raw FTP listings and PDFs rank because nothing better exists.
+2. **Nobody indexes spread forecasts.** Pyrecast is a client-only app, so per-fire forecast summaries would be unique content.
+3. **The crew-app space has gaps in search.** FireWhat is gone, IGNIS and Topo Fire exist only in app stores, and Avenza's paywall pushes users to look for alternatives.
+4. **Structured data is a cheap edge.** No government site uses it.
+5. **Watch Duty is the benchmark for authority, not for SEO technique.** Its links come from press, awards and county "recommended apps" pages. Incibrief can copy that last tactic (project 4.2).
+
 ---
 
 ## 5. Strategy
@@ -77,14 +140,14 @@ Lessons:
 **Positioning:** "The responder's briefing for every fire": the maps the IMT posted, the IR from last night's flight, the spread forecast and the sit-report numbers, on one page that works offline.
 
 **Keyword focus, by priority:**
-1. **Per-incident, professional intent** (spiky, seasonal, highest value): `[fire] IAP`, `[fire] incident action plan`, `[fire] operations map`, `[fire] IR map` / `heat perimeter`, `[fire] spread forecast`, `[fire] progression map`, `[fire] evacuation map`, `[fire] briefing map`. Long tail across hundreds of fires a season; weak, messy results pages (FTP listings, PDFs, InciWeb sub-pages).
+1. **Per-incident, professional intent** (spiky, seasonal, highest value): `[fire] IAP map`, `[fire] operations map`, `[fire] IR map` / `heat perimeter`, `[fire] spread forecast` / `which way is [fire] moving`, `[fire] progression map`, `[fire] briefing map`, `[fire] perimeter shapefile`. Long tail across hundreds of fires a season; weak, messy results pages (FTP listings, PDFs, InciWeb sub-pages).
 2. **Professional reference and tools** (evergreen, lower volume, high conversion): IMSR / national sit report / preparedness level, GACC (Geographic Area Coordination Center) incident lists, NWCG map symbols, IR product types, ELMFIRE/time of arrival, HRRR smoke, escape routes and safety zones, GeoPDF on phone / Avenza alternative, offline maps for deployment, wildland firefighter apps.
 3. **Secondary audiences** (later, tied to the paid product): wildfire monitoring for utilities, wildfire history at an address, structure exposure.
 4. **Brand:** `incibrief`.
 
-**Explicitly not targeting:** `[state] fire map`, `fires near me`, `[fire] fire` (news intent). Leave these to Cornea and InciWeb, and earn the professional click with links from those pages.
+**Explicitly not targeting:** `[state] fire map`, `fires near me`, `[fire] fire` (news intent); `[fire] evacuation map`, `psps map`, `red flag warning` (official sources should answer these, so fire pages link to them); `wildfire risk by address` (static risk scores, which the app doesn't model). Leave public intent to Cornea and InciWeb, and earn the professional click with links from those pages.
 
-**Brand recommendation: "Incibrief."** It matches the domain, so brand searches, links and the Google entity all land in one place. It is unique: no competing results, and Google won't confuse it with other "responder" products. It's already used in the manifest and release notes. Use "Incibrief — wildfire incident briefings for responders" as the descriptive line. Keep "Responder Debrief" as the internal repo name only.
+**Brand recommendation: "Incibrief."** It matches the domain, so brand searches, links and the Google entity all land in one place. It's distinctive. Today "incibrief" returns INCIBE (Spain's cybersecurity agency) and ICS-201 "Incident Briefing" forms, but a coined word backed by Organization markup and a few links usually takes its own results page within weeks. "Responder Brief" is generic and would compete with NWCG briefing documents for good. It's already used in the manifest and release notes. Use "Incibrief — wildfire incident briefings for responders" as the descriptive line. Keep "Responder Debrief" as the internal repo name only.
 
 ---
 
@@ -169,7 +232,7 @@ Agree that Cornea owns public intent (`[state] fire map`, `fires near me`, `[fir
 Make directory rows real `<a href="/fire/{slug}">` links (keep the click handler for in-app navigation). The server-rendered home lists active fires as links. Fire pages link to nearby fires, their GACC hub and the national brief. Add a footer with hubs and guides, and breadcrumbs.
 
 **1.4 `robots.txt`, sitemaps, IndexNow** · S · High
-- The Worker generates a sitemap index: active fires (`lastmod` = `last_updated`), archived fires, hubs, and static and content pages.
+- The Worker generates a sitemap index: active fires, archived fires, hubs, and static and content pages. A fire's `lastmod` also moves when the mirror job (4× a day) picks up new incident maps or IR. The first IAP maps appear when a team takes over, which is exactly when professional searches start, so the page should be recrawled within hours.
 - The hourly catalogs job pings IndexNow (Bing, Yandex, Naver, Seznam) for new and changed fire URLs. Google doesn't use IndexNow, so it relies on the sitemap `lastmod`.
 - `robots.txt` allows everything except utility routes and points to the sitemap index.
 
@@ -289,8 +352,9 @@ About (who builds it, why, contact), Methodology and data sources (expand `/sour
 **4.1 Contextual links from fires.cornea.is** · S · **Very high**
 If 0.4 is agreed: each Cornea fire page links to the matching Incibrief page ("Incident maps, IR & spread forecast for responders →"), and state pages link to GACC hubs. Use natural, varied anchor text, not a sitewide footer. This is the strongest authority and referral source available (a site with ~1M organic sessions a year in the same niche).
 
-**4.2 Data-partner and integration listings** · S each · Medium–High
-Pyrecast/Pyregence ("built with" or showcase), the GPS Insight partner or marketplace listing (a link plus a fleet and utility audience), OpenFreeMap, LANDFIRE and USGS user galleries, Geofabrik.
+**4.2 Data-partner, integration and "recommended tools" listings** · S each · Medium–High
+- Data and integration partners: Pyrecast/Pyregence (the consortium's downstream-users list, or a "built with" page), the GPS Insight partner or marketplace listing (a link plus a fleet and utility audience), OpenFreeMap, LANDFIRE and USGS user galleries, Geofabrik.
+- "Recommended apps and resources" pages on county fire and OES sites, GACC and dispatch-center link pages, and agency crew-resource pages. Watch Duty earns many of its .gov links this way.
 
 **4.3 Community presence** · M ongoing · High
 r/wildlandfire, the wildlandfire.com forum, wildland Facebook groups, crew supervisors. Post useful things ("every IAP for the X Fire, offline, one link") rather than ads. This builds real users, brand searches and natural links.
@@ -311,7 +375,7 @@ For news sites, county OES (Office of Emergency Services) pages and utilities, w
 During large fires, offer journalists IR and progression visuals with attribution.
 
 **4.9 Directories and comparison sites** · S · Low–Medium
-Product Hunt; AlternativeTo (as an alternative to Avenza, CalTopo and Watch Duty); later G2, Capterra and GovTech directories for the paid tier.
+Product Hunt; AlternativeTo (as an alternative to Avenza, CalTopo, IGNIS, Topo Fire, Watch Duty and the defunct FireWhat); later G2, Capterra and GovTech directories for the paid tier.
 
 ### Phase 5 — Secondary audiences (product-led SEO)
 
