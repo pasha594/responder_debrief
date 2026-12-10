@@ -74,7 +74,8 @@ jobs:
 
       - name: Keep staging out of search engines
         if: steps.secrets.outputs.ready == 'true'
-        run: printf '/*\n  X-Robots-Tag: noindex\n' > dist/_headers
+        run: |
+          printf '/*\n  X-Robots-Tag: noindex\n' > dist/_headers
 
       - name: Deploy to staging
         id: deploy
