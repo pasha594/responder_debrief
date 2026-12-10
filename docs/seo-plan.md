@@ -323,6 +323,10 @@ This covers both the device's own location (the locate button, and the position 
 
 Hosting moves on the old domain first (step C), so a hosting problem and a domain problem never happen at the same time.
 
+*Status (10 Dec 2026):*
+- **Step A:** both domains are in Cloudflare. incibrief.com's records were copied and checked against what Namecheap serves (all DNS-only, still pointing at GitHub Pages); the unused email forwarding was replaced with "sends no email" records. responderbrief.com temporarily 302-redirects to incibrief.com until step E reverses it. Waiting on the nameserver switch at Namecheap.
+- **Step B:** done. Staging is live on a workers.dev address, deployed by GitHub Actions after the tests pass, and kept out of search with `X-Robots-Tag: noindex`. All release gates pass there. Fire pages answer **200**, where GitHub Pages answers 404. A browser check on staging confirmed that all 78 catalog fires are listed, device location works, and a fire page opens offline.
+
 **1.0 Split the repo: app private, data jobs public** · S–M · High (privacy at about $0) · **last in Phase 1**
 - **When:** after hosting is on Cloudflare (1.1) and the domain move (1.12) has settled (step F). Until then the repo stays public, as it is today.
 - **Why:** public repos get GitHub Actions minutes free; private repos pay. The data jobs used about 18,500 billable minutes in the last 30 days, about $100 a month if private. They only process public data, and their code is already public, so they stay public. The app (frontend, Cloudflare Workers, Firebase config, later billing code, and docs like this plan) goes private.
