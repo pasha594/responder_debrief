@@ -312,7 +312,7 @@ This covers both the device's own location (the locate button, and the position 
 
 | Step | What | What users notice | Rollback |
 |---|---|---|---|
-| A | Move both domains' DNS to Cloudflare, still pointing at GitHub Pages. Copy every record as it is, including email (see 1.1) | Nothing | Point the nameservers back at the registrar |
+| A | Move both domains' DNS to Cloudflare, still pointing at GitHub Pages. Copy the existing records as they are (see 1.1) | Nothing | Point the nameservers back at the registrar |
 | B | Deploy the same build to Cloudflare on a staging address, and run every gate there | Nothing | Delete it |
 | C | Serve incibrief.com from Cloudflare instead of GitHub Pages (1.1). Same domain, so no data on devices moves | Nothing | Point DNS back at GitHub Pages, kept deployable for 2 weeks |
 | D | Authorize responderbrief.com in Firebase and Google Cloud; ship the data mover to incibrief.com; serve the app on responderbrief.com (1.12) | Nothing yet; the new domain isn't linked anywhere | Remove the new domain |
@@ -344,11 +344,10 @@ Hosting moves on the old domain first (step C), so a hosting problem and a domai
   - Build the same Vite app with `VITE_BASE=/`, and copy the build variables over from GitHub (`VITE_DATA_BASE_URL`, PostHog, TomTom, openrouteservice).
   - Serve `index.html` for app routes with a **200**, not GitHub's 404 copy.
   - The first deploy is the same app with no SEO changes, so any change in behaviour points at the host.
-- *DNS (step A):* incibrief.com's DNS is at Namecheap today. Besides the web records, it has:
-  - email forwarding (MX records at `registrar-servers.com`, plus an SPF record);
-  - a `google-site-verification` record.
-
-  Copy all of them. Namecheap's forwarding may stop once the nameservers leave Namecheap, so set up Cloudflare Email Routing (free) for both domains before switching, and send a test message.
+- *DNS (step A):* both domains are registered at Namecheap. Add both to Cloudflare, then change each domain's nameservers at Namecheap to the two nameservers Cloudflare assigns.
+  - Copy incibrief.com's web records and its `google-site-verification` record as they are.
+  - No incibrief.com email addresses are in use, so drop its email-forwarding records (MX at `registrar-servers.com`, and its SPF record).
+  - Publish "this domain sends no email" records on both domains (SPF `v=spf1 -all`, DMARC `p=reject`), so nobody can send mail that claims to come from them.
 - *Deploys:* a `wrangler deploy` step in the existing Actions workflow, run only after the test workflow passes (0.6). A deploy takes about 1–2 minutes. These minutes are free while the repo is public; after 1.0 they come out of the private repo's 2,000 free minutes. The Worker also hosts the server-side pieces that GitHub Pages couldn't: sitemaps, PDF proxying (2.2), and later the sign-in handoff and paid-feature checks (5.5).
 - *Watch-outs:*
   - **Sign-in helper pages.** The Firebase sign-in helper pages under `/__/auth/*` rely on `/x` being served from `x.html`. Check that Cloudflare serves them and `/__/firebase/init.json` unchanged (Gate 2).
@@ -666,7 +665,6 @@ Leading indicators to watch weekly in season: indexed fire pages vs eligible; av
 | **A move breaks ingest, sign-in or GPS tracking** | Release gates (0.6) on staging and production at every step. Hosting moves on the old domain first (step C), so hosting and domain problems never coincide. Low-TTL DNS cutover; GitHub Pages rollback for 2 weeks; the redirect is one rule to turn off. |
 | **The domain move loses data saved on devices** (offline maps, imported PDFs, drawings) | Data mover shipped before the redirect (1.12); nothing deleted on the old domain; old installed apps keep working offline; move off-season. |
 | **Ingest stalls without anyone noticing** | Heartbeat check on `health.json` after every deploy and on a schedule (0.6); on-time triggering (1.11). |
-| **Email to incibrief.com stops when DNS moves** | Copy MX and SPF records, set up Cloudflare Email Routing before switching nameservers, and send a test message (1.1). |
 | **Data-provider terms** (Pyrecast forecasts on public, indexed pages) | Confirm with Pyrecast/Pyregence that indexed pages showing their forecasts are fine, and ask for a showcase link (4.2). |
 | **Seasonality**: shipping late wastes a year | Critical path done by the end of February; hubs and the daily brief by April. |
 | **One developer** | Phases 1–2 are mostly code and automate themselves. Content (Phase 3) is the most cuttable part. Phase 4 is mostly short, recurring tasks. |
@@ -680,4 +678,3 @@ Leading indicators to watch weekly in season: indexed fire pages vs eligible; av
 3. **Earlier links:** can Wildfire Explorer link to Responder Brief fire pages before the April integration (4.1)?
 4. **A fire-professional reviewer:** is there someone who could review and byline guides (3.3) and appear on the About page?
 5. **Pyrecast:** is there an existing relationship to ask about indexed forecast pages and a showcase link?
-6. **Email:** incibrief.com forwards email through Namecheap. Which addresses are in use, and where should they forward once DNS moves to Cloudflare? Should responderbrief.com get the same addresses?
