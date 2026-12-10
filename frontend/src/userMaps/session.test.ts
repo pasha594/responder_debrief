@@ -18,6 +18,30 @@ vi.stubGlobal('localStorage', {
   removeItem: (k: string) => void ls.delete(k),
 });
 
+// The other-tab tests need the Web Locks API (navigator.locks), which Node
+// only has from v24. On older Node, a minimal stand-in: it records held locks
+// for query() and runs every request at once (no queueing), which is all
+// session.ts's shared-mode lock needs.
+if (!(globalThis.navigator as { locks?: unknown } | undefined)?.locks) {
+  const held: { name: string; mode: string }[] = [];
+  const locks = {
+    async request(name: string, opts: { mode?: string }, run: () => unknown) {
+      const lock = { name, mode: opts.mode ?? 'exclusive' };
+      held.push(lock);
+      try {
+        return await run();
+      } finally {
+        held.splice(held.indexOf(lock), 1);
+      }
+    },
+    async query() {
+      return { held: held.map((l) => ({ ...l })), pending: [] };
+    },
+  };
+  if (globalThis.navigator) Object.defineProperty(globalThis.navigator, 'locks', { value: locks, configurable: true });
+  else vi.stubGlobal('navigator', { locks });
+}
+
 const h = vi.hoisted(() => ({ track: vi.fn(), importPdf: vi.fn(), retryImport: vi.fn() }));
 vi.mock('../app/analytics', async (orig) => ({
   ...(await orig<typeof import('../app/analytics')>()),

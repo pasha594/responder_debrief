@@ -128,13 +128,21 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// Offline navigations get the cached shell. A host may answer /index.html
+// with a redirect to / (Cloudflare does), and browsers refuse a response that
+// came through a redirect as the answer to a navigation, so re-wrap it.
+const navigable = (res) =>
+  res && res.redirected
+    ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers })
+    : res;
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).catch(() => caches.match(INDEX)));
+    e.respondWith(fetch(req).catch(() => caches.match(INDEX).then(navigable)));
     return;
   }
   if (ASSET_SET.has(url.pathname)) {

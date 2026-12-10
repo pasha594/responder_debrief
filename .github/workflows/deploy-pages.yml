@@ -6,6 +6,7 @@ on:
     paths:
       - "frontend/**"
       - ".github/workflows/deploy-pages.yml"
+      - ".github/workflows/tests.yml"
   workflow_dispatch:
 
 permissions:
@@ -18,7 +19,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Release gates (docs/seo-plan.md, 0.6): nothing deploys unless the full
+  # frontend and data-job suites pass.
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   build:
+    needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:

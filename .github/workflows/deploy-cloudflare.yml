@@ -1,0 +1,90 @@
+name: Deploy frontend (Cloudflare staging)
+
+# SEO plan 1.1, step B: the same app on Cloudflare at a workers.dev staging
+# address, deployed only after the tests pass, then checked with the release
+# gates. Production still deploys to GitHub Pages (deploy-pages.yml) until
+# step C.
+#
+# Needs repository secrets CLOUDFLARE_API_TOKEN (Workers Scripts: Edit) and
+# CLOUDFLARE_ACCOUNT_ID. Without them the deploy steps are skipped.
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/deploy-cloudflare.yml"
+      - ".github/workflows/tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-staging
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  staging:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Cloudflare secrets present?
+        id: secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        working-directory: .
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set; skipping the staging deploy"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        if: steps.secrets.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Build (served from /; no analytics on staging)
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          VITE_BASE: /
+          VITE_TOMTOM_KEY: ${{ vars.TOMTOM_KEY || '' }}
+          VITE_ORS_KEY: ${{ vars.ORS_KEY || '' }}
+          VITE_DATA_BASE_URL: ${{ vars.VITE_DATA_BASE_URL }}
+        run: npm run build
+
+      - name: Deploy to staging
+        id: deploy
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npx wrangler deploy --env staging | tee deploy.log
+          url=$(grep -o 'https://[^ ]*\.workers\.dev' deploy.log | head -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Staging: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Release gates against staging
+        if: steps.secrets.outputs.ready == 'true'
+        run: node scripts/release-gates.mjs "${{ steps.deploy.outputs.url }}" | tee -a "$GITHUB_STEP_SUMMARY"

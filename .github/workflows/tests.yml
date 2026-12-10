@@ -1,0 +1,91 @@
+name: Tests
+
+# Release gates (docs/seo-plan.md, project 0.6): the full frontend and
+# data-job test suites, plus the offline-shell browser check. Deploy
+# workflows call this and only deploy when it passes.
+
+on:
+  push:
+    paths:
+      - "frontend/**"
+      - "worker/**"
+      - ".github/workflows/tests.yml"
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests (Vitest)
+        run: npx vitest run
+
+      - name: Build (served from /)
+        env:
+          VITE_BASE: /
+          VITE_DATA_BASE_URL: ${{ vars.VITE_DATA_BASE_URL }}
+        run: npm run build
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Offline shell survives a redirecting host
+        run: node e2e/offline-shell.mjs dist
+
+  worker:
+    # Pinned like the data jobs: GDAL 3.8.4 (noble).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GDAL CLI tools (tests call gdalwarp)
+        timeout-minutes: 9
+        run: |
+          for attempt in 1 2 3 4; do
+            if [ "$attempt" = "3" ]; then
+              sudo sed -i 's|azure.archive.ubuntu.com|archive.ubuntu.com|g' \
+                /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
+            fi
+            if sudo apt-get update -o Acquire::Retries=3 \
+               && sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 gdal-bin; then
+              exit 0
+            fi
+            echo "apt attempt $attempt failed — retrying"
+            sleep 5
+          done
+          exit 1
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "worker/uv.lock"
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Data-job tests (pytest)
+        run: uv run pytest -q

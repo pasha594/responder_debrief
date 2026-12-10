@@ -1,0 +1,28 @@
+// Cloudflare Workers static-assets hosting (SEO plan, project 1.1).
+// Same build as GitHub Pages, built with VITE_BASE=/ . The account is taken
+// from CLOUDFLARE_ACCOUNT_ID and the token from CLOUDFLARE_API_TOKEN.
+//
+//   staging:    npx wrangler deploy --env staging  → responder-brief-staging.<subdomain>.workers.dev
+//   production: npx wrangler deploy                → no public address until a domain is attached (step C)
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "responder-brief",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    // App routes (/fire/…, /sources, /account) get index.html with a 200,
+    // not GitHub Pages' 404 copy.
+    "not_found_handling": "single-page-application",
+    // Serves /__/auth/handler from handler.html (the self-hosted Firebase
+    // sign-in helper relies on this).
+    "html_handling": "auto-trailing-slash"
+  },
+  "env": {
+    "staging": {
+      "name": "responder-brief-staging",
+      "workers_dev": true
+    }
+  }
+}
