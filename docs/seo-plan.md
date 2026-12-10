@@ -325,6 +325,10 @@ Hosting moves on the old domain first (step C), so a hosting problem and a domai
 
 *Status (10 Dec 2026):*
 - **Step A:** both domains are in Cloudflare. incibrief.com's records were copied and checked against what Namecheap serves (all DNS-only, still pointing at GitHub Pages); the unused email forwarding was replaced with "sends no email" records. responderbrief.com temporarily 302-redirects to incibrief.com until step E reverses it. Waiting on the nameserver switch at Namecheap.
+- **Step C:** done at 19:51 UTC on 10 Dec. incibrief.com is served by the Cloudflare Worker. All release gates pass, and fire pages answer 200. In a browser on production: all 78 fires are listed, location works, offline works, and the sign-in scripts load.
+  - **How:** a Worker route (`incibrief.com/*`) plus Cloudflare's proxy turned on for the existing records. Attaching a custom domain was refused while the GitHub Pages records existed, and deleting them first would have left a gap that resolvers can cache as "no address" for up to 30 minutes.
+  - **Also set:** HTTP → HTTPS; `www` 301s to the apex, keeping path and query; Email Obfuscation off (it injects a script).
+  - **Rollback:** turn the proxy off on the four A records and `www`. They still hold GitHub Pages' addresses, and GitHub Pages keeps deploying from `main` until about 24 Dec.
 - **Step B:** done. Staging is live on a workers.dev address, deployed by GitHub Actions after the tests pass, and kept out of search with `X-Robots-Tag: noindex`. All release gates pass there. Fire pages answer **200**, where GitHub Pages answers 404. A browser check on staging confirmed that all 78 catalog fires are listed, device location works, and a fire page opens offline. Manual sign-in on staging: the Google button and the email link work. One Tap needs each address listed as a JavaScript origin on the Google sign-in client; staging was added on 10 Dec, and responderbrief.com must be added the same way in step D.
 
 **1.0 Split the repo: app private, data jobs public** · S–M · High (privacy at about $0) · **last in Phase 1**
