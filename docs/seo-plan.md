@@ -265,7 +265,7 @@ Every change in this plan has to leave three things working: the hosting move, t
 - **CI coverage:** no workflow runs either suite in full today. Deploys ship untested, and only the routing and trails workflows run a few data-job tests.
 - **Device location has no unit tests:** `src/app/geolocation.ts` is untested.
 
-*Status (10 Dec 2026):* items 1–3 are on the branch, and so is an HTTP-level check script (`frontend/scripts/release-gates.mjs`) that covers every non-browser row below. Production passes all 14 of its checks; the one warning is the known 404 status on fire pages (A1). Item 4's browser suite has started with an offline check (`frontend/e2e/offline-shell.mjs`). Still to come: the data, fleet and location browser checks, and the post-deploy job. Frontend tests: 1,010 pass, 2 skipped.
+*Status (10 Dec 2026):* items 1–3 are on the branch, and so is an HTTP-level check script (`frontend/scripts/release-gates.mjs`) that covers every non-browser row below. Production passes all 14 of its checks; the one warning is the known 404 status on fire pages (A1). Item 4's browser suite has an offline check (`frontend/e2e/offline-shell.mjs`) and a data-mover check (`frontend/e2e/move.mjs`, 1.12). The script now also checks that `/move` serves the move page. Still to come: the data, fleet and location browser checks, and the post-deploy job. Frontend tests: 1,051 pass, 2 skipped.
 
 *Build first (part of this project):*
 1. A `tests.yml` workflow that runs the full Vitest suite and the full pytest suite (with `gdal-bin`) on every push and pull request.
@@ -324,12 +324,13 @@ This covers both the device's own location (the locate button, and the position 
 Hosting moves on the old domain first (step C), so a hosting problem and a domain problem never happen at the same time.
 
 *Status (10 Dec 2026):*
-- **Step A:** both domains are in Cloudflare. incibrief.com's records were copied and checked against what Namecheap serves (all DNS-only, still pointing at GitHub Pages); the unused email forwarding was replaced with "sends no email" records. responderbrief.com temporarily 302-redirects to incibrief.com until step E reverses it. Waiting on the nameserver switch at Namecheap.
+- **Step A:** both domains are in Cloudflare. incibrief.com's records were copied and checked against what Namecheap serves (all DNS-only, still pointing at GitHub Pages); the unused email forwarding was replaced with "sends no email" records. responderbrief.com temporarily 302-redirects to incibrief.com until step E reverses it. Nameservers switched at Namecheap; both zones are active.
 - **Step C:** done at 19:51 UTC on 10 Dec. incibrief.com is served by the Cloudflare Worker. All release gates pass, and fire pages answer 200. In a browser on production: all 78 fires are listed, location works, offline works, and the sign-in scripts load.
   - **How:** a Worker route (`incibrief.com/*`) plus Cloudflare's proxy turned on for the existing records. Attaching a custom domain was refused while the GitHub Pages records existed, and deleting them first would have left a gap that resolvers can cache as "no address" for up to 30 minutes.
   - **Also set:** HTTP → HTTPS; `www` 301s to the apex, keeping path and query; Email Obfuscation off (it injects a script).
   - **Rollback:** turn the proxy off on the four A records and `www`. They still hold GitHub Pages' addresses, and GitHub Pages keeps deploying from `main` until about 24 Dec.
 - **Step B:** done. Staging is live on a workers.dev address, deployed by GitHub Actions after the tests pass, and kept out of search with `X-Robots-Tag: noindex`. All release gates pass there. Fire pages answer **200**, where GitHub Pages answers 404. A browser check on staging confirmed that all 78 catalog fires are listed, device location works, and a fire page opens offline. Manual sign-in on staging: the Google button and the email link work. One Tap needs each address listed as a JavaScript origin on the Google sign-in client; staging was added on 10 Dec, and responderbrief.com must be added the same way in step D.
+- **Step D (preparation):** the data mover is built and tested (1.12). It goes live on incibrief.com with the next deploy from `main`; until responderbrief.com serves the app, nobody sees it. Still to do for step D: the Firebase and Google settings for responderbrief.com (owner's consoles), the domain references in the code, and a Search Console record for responderbrief.com.
 
 **1.0 Split the repo: app private, data jobs public** · S–M · High (privacy at about $0) · **last in Phase 1**
 - **When:** after hosting is on Cloudflare (1.1) and the domain move (1.12) has settled (step F). Until then the repo stays public, as it is today.
@@ -424,21 +425,37 @@ Lazy-load PDF.js, zxing (QR scanning), geotiff, Firebase and the routing worker.
 |---|---|---|
 | Sign-in session | Signed out | Sign in once. Accounts, settings and GPS Insight connections are in Firestore, keyed by user ID, so they come back |
 | Location permission | Asked again | Allow once. Explain it on first open |
-| Offline fire downloads (IndexedDB) | Missing | The mover copies them, or the user downloads again |
+| Offline fire downloads (browser file storage, OPFS) | Missing | The mover copies them, or the user downloads again |
 | Imported PDF maps (browser file storage, OPFS) | Missing | **The mover copies them.** They are the user's own files, and we can't re-download them |
-| Drawings per fire, location tracks, map style, theme (localStorage) | Missing | The mover copies them |
+| Drawings per fire, theme, map style, legend and fleet-layer settings (localStorage) | Missing | The mover copies them |
 | Installed app (PWA) | The old icon opens incibrief.com, which redirects | Prompt to install again from the new domain |
 | QR share links and printed QR codes | Keep working | The QR reader accepts any domain, and the 301 forwards old links |
 
 Offline, an old installed app keeps opening its cached incibrief.com copy with all its data (the service worker falls back to its cache when there's no network). Nobody loses access in the field partway through the move.
 
-*The data mover.* Only pages on incibrief.com can read incibrief.com's saved data, so it has to be handed over before the redirect:
-1. Ship a small `/move` page and a service-worker update to incibrief.com in step D, so the code is on devices before the redirect.
-2. When a device has no saved data on responderbrief.com, show a dismissible banner: "Used Incibrief on this device? Bring your offline maps, imported PDFs and drawings over."
-3. The button opens `incibrief.com/move` in a popup window. It must be a separate window, not an embedded frame, because browsers wall off storage inside embedded frames.
-4. The mover reads the old IndexedDB, file storage and localStorage, and sends them to responderbrief.com with `postMessage` (a browser API for messages between windows). Both sides check the other's exact origin. The new site saves the data and confirms.
-5. Large libraries move in chunks, with a progress bar. Nothing is deleted on the old domain, so a failed move can be retried.
-6. The redirect rule skips `/move` and its files for 6–12 months, then the mover is retired.
+*The data mover* (built 10 Dec: `frontend/src/move/`, `frontend/move.html`). Only pages on incibrief.com can read incibrief.com's saved data, so the hand-over runs through a page there:
+1. **Ships before the redirect.** `incibrief.com/move` is a small separate page (8 KB, no app code). It goes live with the next deploy from `main` (step D), so it's on the server before step E.
+2. **Banner on the new site.** On responderbrief.com, a device with nothing saved yet sees: "Used incibrief.com on this device? Bring your offline fires, added maps and drawings over." Closing it hides it for good; the Account page keeps a "Bring my data" button.
+3. **A popup, not a frame.** The button opens `incibrief.com/move` in its own window, because browsers wall off storage inside embedded frames.
+4. **The popup lists what it found:** drawings per fire, added map files and offline fires with their sizes, and settings. It skips anything the new site already has and warns when the device is short of space. The user unticks what they don't want and presses Copy.
+5. **Transfer:** `postMessage` (a browser API for messages between windows), 4 MB per message, each acknowledged before the next.
+   - Both sides check the other's exact origin. The popup sends only to responderbrief.com, which is fixed in the build and never taken from the URL.
+   - The new site writes only known settings keys, drawings that parse as map marks, and files under the app's two storage folders. Drawings merge with any already there.
+   - Each folder's index file goes last. A move cut short leaves an unfinished folder that the app ignores, and a retry finishes it.
+6. **Nothing is deleted** on incibrief.com. The new site reloads when the move ends, so the data appears.
+7. **What doesn't move:** the sign-in session (sign in once; accounts and GPS Insight connections are in Firestore) and analytics IDs.
+8. **Tests:**
+   - 41 unit tests (`src/move/*.test.ts`).
+   - A browser test in CI (`e2e/move.mjs`). It serves the build on the real domain names and moves a 9 MB PDF, an offline fire, drawings and a setting. It checks every byte, and checks that another site can't drive the move page.
+   - A release gate: `/move` must serve the move page.
+9. **Retire** the page and its redirect exception after 6–12 months.
+
+*Limits of the mover:*
+- **iPhone and iPad Home Screen apps.** A Home Screen app keeps its own storage, apart from Safari, and a popup opened from it uses Safari's. So the mover can't reach data saved inside an incibrief.com Home Screen app.
+  - **Fix before step E:** a "Save a backup file" button on incibrief.com and "Open a backup file" on responderbrief.com, with the same checks. Size: S, reusing the mover's code.
+  - Check analytics first for how many visitors use the Home Screen app on iOS.
+- **Phones:** the popup opens as a new tab; both tabs must stay open. If the phone pauses the background tab, the move stops with "try again", and the retry skips finished items.
+- **Safari's 7-day rule:** Safari deletes a site's storage after 7 days of use without a visit (Home Screen apps are exempt). After step E, incibrief.com visits are redirects and don't count. So in Safari tabs, the mover reaches users who visited in the week before step E. The in-app notice a week ahead (below) should link to responderbrief.com, where the banner offers the move.
 
 *Firebase and Google settings* (step D, before any user arrives):
 - **Firebase authorized domains:** add `responderbrief.com` and the staging hostname. Keep `incibrief.com` until the rollback window ends.
@@ -464,7 +481,7 @@ Offline, an old installed app keeps opening its cached incibrief.com copy with a
 - **Notice to users:** a release note, plus an in-app banner a week ahead: "Incibrief is now Responder Brief at responderbrief.com".
 
 *Redirects* (step E):
-- A Cloudflare redirect rule sends `incibrief.com/*` and `www.incibrief.com/*` to the same path and query on `https://responderbrief.com` with a **301**, except `/move` and its files.
+- A Cloudflare redirect rule sends `incibrief.com/*` and `www.incibrief.com/*` to the same path and query on `https://responderbrief.com` with a **301**, except the mover: `/move`, `/move.html`, `/assets/*` (its script) and `/favicon.svg`. Scripts and icons aren't pages, so leaving them unredirected costs no rankings.
 - `www.responderbrief.com` 301s to the apex.
 - File Search Console's Change of Address (0.1).
 

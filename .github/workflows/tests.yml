@@ -1,7 +1,7 @@
 name: Tests
 
 # Release gates (docs/seo-plan.md, project 0.6): the full frontend and
-# data-job test suites, plus the offline-shell browser check. Deploy
+# data-job test suites, plus the offline-shell and data-mover browser checks. Deploy
 # workflows call this and only deploy when it passes.
 
 on:
@@ -54,6 +54,9 @@ jobs:
 
       - name: Offline shell survives a redirecting host
         run: node e2e/offline-shell.mjs dist
+
+      - name: Data mover copies incibrief.com data to responderbrief.com only
+        run: node e2e/move.mjs dist
 
   worker:
     # Pinned like the data jobs: GDAL 3.8.4 (noble).

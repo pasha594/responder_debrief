@@ -11,6 +11,7 @@
     "lint:no-direct-geoserver": "! grep -rn 'geoserver-usw1' src/",
     "gates": "node scripts/release-gates.mjs",
     "test:offline": "node e2e/offline-shell.mjs dist",
+    "test:move": "node e2e/move.mjs dist",
     "deploy:staging": "wrangler deploy --env staging"
   },
   "dependencies": {
