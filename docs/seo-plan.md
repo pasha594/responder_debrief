@@ -1,13 +1,19 @@
-# SEO plan: getting Responder Brief (incibrief.com) ranking (draft, December 2026)
+# SEO plan: getting Responder Brief (responderbrief.com) ranking (draft, December 2026)
 
 Status: **draft for review. Nothing here is implemented.** Updated 10 Dec 2026 with the decisions below.
 Audience: primarily wildland fire professionals (crews, hotshots, IMTs (Incident Management Teams), FBANs (Fire Behavior Analysts), dispatch); secondarily people who watch fires for work (utilities, real estate, insurance, emergency management).
 Constraints: one developer plus Claude does the work; goals are active users and sign-ups, a paid product later, and credibility with agencies. Capturing broad public traffic is **not** a goal.
 
 **Decisions (10 Dec 2026):**
-- **Brand:** the product is **Responder Brief**. `incibrief.com` stays the main domain, and `responderbrief.com` (being purchased) redirects to it (0.3).
-- **Hosting:** move off GitHub Pages to Cloudflare (1.1).
-- **Code:** the app goes into a **private** repo. The data jobs (fire catalogs, incident-map mirror, routing, tiles, trails) stay in a **public** repo, where GitHub Actions minutes are free. Expected cost about $0–5 a month (1.0).
+- **Brand and domain:** the product is **Responder Brief**, and **`responderbrief.com` becomes the main domain**. `incibrief.com` 301-redirects every path to the same path on responderbrief.com (1.12).
+- **Order of work:** move hosting from GitHub Pages to Cloudflare first (1.1), then move the domain (1.12). The repo **stays public for now**. Splitting it and making the app private (1.0) comes after both moves are stable.
+- **Must keep working at every step:**
+  1. The data jobs keep ingesting into Backblaze, and the files show up on the site.
+  2. Sign-in and accounts keep working.
+  3. GPS location tracking keeps working: both the device's own location and GPS Insight fleet tracking.
+
+  Every step passes the release gates in 0.6 before and after it ships.
+- **Code (later, 1.0):** the app goes into a **private** repo. The data jobs (fire catalogs, incident-map mirror, routing, tiles, trails) stay in a **public** repo, where GitHub Actions minutes are free. Expected cost about $0–5 a month (1.0).
 - **Wildfire Explorer (fires.cornea.is):** a sister product. In about 4 months (around April 2027) the two share Firebase sign-in and Stripe billing: users pay on Wildfire Explorer and arrive at Responder Brief signed in to a paid account (0.5, 5.5).
 - **Keyword focus:** professional intent, as in section 5. Approved.
 
@@ -18,12 +24,13 @@ Impact scale: **Critical** (nothing else works without it) · **Very high** (the
 
 ## 1. TL;DR
 
-1. **Google can index almost nothing today.** Every fire page returns HTTP **404**, there is no `robots.txt` or sitemap, the fire list has no crawlable links, and every URL has the same title. Until this is fixed, content and link work cannot pay off. Fixing it is about 3–4 weeks of work (Phase 1).
+1. **Google can index almost nothing today.** Every fire page returns HTTP **404**, there is no `robots.txt` or sitemap, the fire list has no crawlable links, and every URL has the same title. Until this is fixed, content and link work cannot pay off. Fixing it, together with the hosting and domain moves and the safety checks they need, is about 5–6 weeks of work (0.6 and Phase 1).
 2. **Compete for the professional layer of wildfire search, not the public one.** Public per-fire search is crowded by Watch Duty, InciWeb and at least five server-rendered aggregators. Professional per-fire searches ("[fire] IAP map", "[fire] IR map") currently land on raw FTP directory listings and filename-titled PDFs, because nothing better exists. Responder Brief already has what those searchers want: incident-team PDF maps (IAP (Incident Action Plan), operations, briefing, evacuation, IR (infrared)), spread forecasts, sit-report resource numbers, and an archive of about 2,900 maps across about 84 fires. Target queries where the searcher wants that ("[fire] IAP map", "[fire] IR map", "[fire] progression map", "[fire] spread forecast", "IMSR", "NWCG map symbols", "offline fire maps"). Do not fight InciWeb, news sites, Watch Duty or Wildfire Explorer for "[fire] map" and "[state] fire map".
 3. **Copy a playbook that has already worked in this organization.** Wildfire Explorer (fires.cornea.is), the sister product, launched in June 2026. It earned about 755,000 organic search sessions from June to November with server-rendered state and fire pages, unique titles, sitemaps and daily AI summaries. Responder Brief should reuse those mechanics and aim at different keywords, and a contextual link from each Wildfire Explorer fire page to the matching Responder Brief page is the cheapest authority win available.
 4. **Timing matters more than usual.** Organic traffic in this niche is about 40× higher in July than in November. Ship the foundations December–February so pages are indexed and trusted before the Southwest season (April–May) and the West's peak (June–October).
-5. **Brand:** standardize on **Responder Brief** everywhere, with `responderbrief.com` redirecting to `incibrief.com`. Today the site uses four names.
-6. **Cost:** Cloudflare hosting plus a private app repo and a public data-jobs repo comes to about $0–5 a month.
+5. **Brand and domain:** use **Responder Brief** everywhere (today the site uses four names) and move the site to **responderbrief.com**, with `incibrief.com` redirecting to it. Google has indexed almost nothing yet, so the move costs almost no rankings. The real cost is on users' devices: offline downloads, imported PDFs, drawings and the sign-in session are saved per domain. So the move ships with a one-time data mover (1.12).
+6. **Order and safety:** Cloudflare first, then the domain, then the repo split. Every step must pass automated and manual checks that ingest, sign-in and GPS tracking still work (0.6). Today no workflow runs the full test suites, so building those checks comes first.
+7. **Cost:** Cloudflare hosting plus a private app repo and a public data-jobs repo comes to about $0–5 a month.
 
 ---
 
@@ -51,7 +58,7 @@ Impact scale: **Critical** (nothing else works without it) · **Very high** (the
 | A8 | **Thin-page risk once fire pages become indexable.** Of 396 active records today, **320 are prescribed burns** (many are pile burns with no acreage). Indexing all of them would flood the site with near-empty pages. | fire API `prescribedCount: 320` | Medium (latent) |
 | A9 | **Valuable content is invisible to search:** per-fire AI summaries; cause, fuel, county, behavior and complexity; IMSR (Incident Management Situation Report) resources (crews, engines, helicopters, personnel, cost); **485 incident maps on 12 active fires plus 2,398 on 72 inactive fires**, typed (Operations, Briefing, IAP, Air Ops, Evacuation, Transportation, Suppression Repair and others) by `PRODUCT_LABELS`; IR products; perimeter history; spread-forecast runs; NWCG symbols; travel-rate model. | catalogs; `worker/responder_worker/config.py` | — (this is the opportunity) |
 | A10 | **Link previews use the app icon on every URL** rather than a per-fire image. This matters for clicks when links are shared in crew group chats and Slack. | `og:image` = `icon-512.png` | Low–Medium |
-| A11 | **No usable traffic baseline.** The live bundle includes a PostHog key, but the "Responder Brief" PostHog project shows no ingested events, and Wildfire Explorer's PostHog project ("Cornea") has no incibrief.com sessions. Either the key points at a project I can't see or capture isn't arriving. There is no evidence of Google Search Console either. | PostHog queries | High (can't measure) |
+| A11 | **No usable traffic baseline.** The live bundle includes a PostHog key, but the "Responder Brief" PostHog project shows no ingested events, and Wildfire Explorer's PostHog project ("Cornea") has no incibrief.com sessions. Either the key points at a project I can't see or capture isn't arriving. incibrief.com has a `google-site-verification` DNS record, so a Search Console property (or a Google Cloud domain verification for the sign-in consent screen) may already exist. I couldn't see it. | PostHog queries | High (can't measure) |
 | A12 | **Not even ranking for its own name.** incibrief.com does not appear for "incibrief" or "Responder Brief" (checked 9–10 Dec 2026). The domain starts with effectively no authority. | search results check | High |
 
 **What is already good:** HTTPS with the `www`→apex 301 in place; readable, stable fire slugs (`/fire/hagen-or-2026-07-17`); a network-first service worker (compatible with server-rendered HTML); fast first paint; an AI summary per fire; legal pages; a large set of attribution-worthy data sources.
@@ -155,11 +162,11 @@ Lessons:
 
 **Explicitly not targeting:** `[state] fire map`, `fires near me`, `[fire] fire` (news intent); `[fire] evacuation map`, `psps map`, `red flag warning` (official sources should answer these, so fire pages link to them); `wildfire risk by address` (static risk scores, which the app doesn't model). Leave public intent to Wildfire Explorer and InciWeb, and earn the professional click with links from those pages.
 
-**Brand: "Responder Brief" on incibrief.com (decided).**
+**Brand and domain: "Responder Brief" on responderbrief.com (decided).**
 - **No product competes for the name.** A search for "Responder Brief" today returns generic material: ArcGIS "Responder" help pages, legal "brief of respondent" pages, and NIFC/NWCG briefing documents for "Responder Brief wildfire". That's because the site has no authority yet, and consistent branding fixes it. (An earlier draft said the name "would compete with NWCG briefing documents for good". That overstated a single search result.)
-- **Use it consistently:** every title suffix, `og:site_name`, the manifest `name`, the home `<h1>`, the About page and the Organization JSON-LD (`name` "Responder Brief", `url` `https://incibrief.com`, `alternateName` "Incibrief").
-- **responderbrief.com** 301-redirects every path to the same path on incibrief.com. People who hear the name and type it land in the right place, and any links to it pass their value on (project 1.7).
-- **Domain:** incibrief.com stays canonical. If you ever want the domain to match the name, switch before Phase 1 ships: nothing is indexed yet, and a move after indexing costs weeks of rankings.
+- **Use it consistently:** every title suffix, `og:site_name`, the manifest `name`, the home `<h1>`, the About page and the Organization JSON-LD (`name` "Responder Brief", `url` `https://responderbrief.com`, `alternateName` "Incibrief").
+- **responderbrief.com is canonical** (the one address Google should index). incibrief.com 301-redirects every path to the same path on responderbrief.com. Old links, bookmarks and printed QR codes keep working and pass on whatever value they have (1.12). Never serve the same pages on both domains.
+- **Why now:** Google has indexed almost nothing on incibrief.com (A1, A12), so moving before the fire pages become indexable (1.2) costs almost no rankings. A move after indexing costs weeks. The real cost is on users' devices (1.12).
 - **Optional, once the integration is public:** "Responder Brief by Wildfire Explorer" on the About page, and `parentOrganization`/`brand` in structured data, ties the two products together for credibility.
 - Keep "Responder Debrief" as the internal repo name only.
 
@@ -173,11 +180,12 @@ Lessons:
 |---|---|---|---|---|
 | 0.1 | Google Search Console + Bing Webmaster Tools | S | Critical (measurement) | 0 |
 | 0.2 | Working analytics baseline and SEO dashboard | S | High | 0 |
-| 0.3 | Consolidate the brand on "Responder Brief"; redirect responderbrief.com | S | Medium | 0 |
+| 0.3 | Consolidate the brand on "Responder Brief" | S | Medium | 0 |
 | 0.4 | Agree the keyword split and links with Wildfire Explorer (fires.cornea.is) | S | Very high (unlocks 4.1) | 0 |
 | 0.5 | Choose the shared Firebase project now, before more accounts exist | S | High (avoids a bigger migration) | 0 |
-| 1.0 | Split the repo: app private, data jobs public | S–M | High (privacy at ~$0) | 1 |
-| 1.1 | Move hosting to Cloudflare (Pages + Workers) | M | **Critical** | 1 |
+| 0.6 | Release gates: tests and checks for ingest, sign-in and GPS, run at every step | M | **Critical** (protects what works today) | 0 |
+| 1.0 | Split the repo: app private, data jobs public (after 1.1 and 1.12 are stable) | S–M | High (privacy at ~$0) | 1 (last) |
+| 1.1 | Move hosting to Cloudflare | M | **Critical** | 1 (first) |
 | 1.2 | Server-rendered fire pages at the edge (200 status, unique head, HTML content) | L | **Critical** | 1 |
 | 1.3 | Crawlable `<a href>` links everywhere | S | **Critical** | 1 |
 | 1.4 | `robots.txt`, sitemaps, IndexNow | S | High | 1 |
@@ -188,6 +196,7 @@ Lessons:
 | 1.9 | Per-fire link-preview images | M | Medium | 1 |
 | 1.10 | Performance budget for landing routes (code splitting) | M | Medium | 1 |
 | 1.11 | Reliable data refresh (data jobs triggered on time) | S | High | 1 |
+| 1.12 | Move the site to responderbrief.com; 301 incibrief.com; carry device data over | M | High (brand; no lost user data) | 1 |
 | 2.1 | Fire pages as professional briefings, kept as archives after the fire | M | **Very high** | 2 |
 | 2.2 | Incident-map library pages, with PDFs canonicalized to them | M | High | 2 |
 | 2.3 | National daily brief (sit report) | M | High (in season) | 2 |
@@ -220,16 +229,16 @@ Lessons:
 ### Phase 0 — Measure and decide (week 1)
 
 **0.1 Google Search Console + Bing Webmaster Tools** · S · Critical for measurement
-Verify the domain property by DNS TXT record and submit sitemaps once 1.4 ships. Bing matters more than its search share suggests, because several AI assistants draw on its index. Before Phase 1 ships, use URL Inspection to record how Google sees `/` and a fire page today.
+Verify **both** domain properties by DNS TXT record: responderbrief.com (canonical) and incibrief.com (to watch its redirects). First check whether incibrief.com is already verified: it has a `google-site-verification` record (A11). After the redirect goes live (1.12), file Search Console's Change of Address from incibrief.com to responderbrief.com. Submit responderbrief.com's sitemaps once 1.4 ships. Bing matters more than its search share suggests, because several AI assistants draw on its index. Before Phase 1 ships, use URL Inspection to record how Google sees `/` and a fire page today.
 
 **0.2 Working analytics baseline** · S · High
 Find out which PostHog project the production key writes to (A11), and confirm events arrive. Build one dashboard: organic sessions by page family (fire, maps, hub, guide, feature), landing page → sign-up conversion, web vitals by route, plus GSC clicks and impressions by page family (exported or via the Search Console API).
 
 **0.3 Consolidate the brand on "Responder Brief"** · S · Medium
-- Change every place that uses "Incibrief" as a product name: the manifest `name`/`short_name`, the release-notes text ("Incibrief links…") and any UI copy. The title template, `og:site_name` and home `<h1>` already say "Responder Brief".
-- Add Organization JSON-LD (`name` "Responder Brief", alternate name "Incibrief", `url` https://incibrief.com, `sameAs` social and app-store profiles).
+- Change every place that uses "Incibrief" as a product name: the manifest `name`/`short_name`, the release-notes text ("Incibrief links…"), the privacy policy and terms ("Incibrief (incibrief.com, also called Responder Brief)") and any UI copy. The title template, `og:site_name` and home `<h1>` already say "Responder Brief".
+- Add Organization JSON-LD (`name` "Responder Brief", alternate name "Incibrief", `url` https://responderbrief.com, `sameAs` social and app-store profiles).
 - Claim matching social handles where available.
-- Point responderbrief.com and www.responderbrief.com at Cloudflare with a path-preserving 301 to incibrief.com (a free redirect rule; part of 1.7). Never serve the same pages on both domains.
+- Ship these with the domain move (1.12), so users see one change, not two.
 - Keep "Responder Debrief" only as the repo name.
 
 **0.4 Agree the split with Wildfire Explorer (fires.cornea.is)** · S (a conversation) · Very high
@@ -238,16 +247,82 @@ Confirmed as a sister product. Agree that Wildfire Explorer owns public intent (
 **0.5 Choose the shared Firebase project now** · S (a decision, plus a short migration) · High
 - **Why now:** sign-in and Firestore security rules work only within one Firebase project. Responder Brief has its own (`responder-brief`), and Wildfire Explorer appears to run on a separate one. Sharing sign-in in April (5.5) needs one project, and Responder Brief accounts launched only on 6 December 2026, so moving them now is small. Every sign-up makes it bigger.
 - **Recommendation:** Wildfire Explorer's project becomes the shared home, since it's where people pay. Move Responder Brief's accounts with Firebase's export/import (user IDs are kept), along with their `users/{uid}` settings and GPS Insight connections.
-- **Then configure it once, for the new hosting (1.1):**
-  - authorized domains: incibrief.com (a redirect-only domain like responderbrief.com doesn't need adding);
-  - the OAuth redirect URI `https://incibrief.com/__/auth/handler`;
-  - One Tap's JavaScript origins.
+- **Order:** move the domain (1.12) on the current `responder-brief` project first. Migrate accounts afterwards, as a separate step behind the release gates (0.6). Changing the sign-in domain and the Firebase project at the same time makes any breakage hard to trace.
+- **Settings the shared project needs** (the same list as 1.12):
+  - authorized domains: responderbrief.com and the staging hostname, plus incibrief.com until the rollback window ends;
+  - the OAuth redirect URI `https://responderbrief.com/__/auth/handler`;
+  - the JavaScript origin `https://responderbrief.com`, for the Google button and One Tap.
 - **Brand on Google's sign-in screen:** the shared project's app name appears there, so pick a name that suits both products.
 - **Privacy policy and terms:** both sites need updating to say accounts are shared.
 
-### Phase 1 — Make the site indexable (weeks 1–4)
+**0.6 Release gates: keep ingest, sign-in and GPS working at every step** · M · **Critical**
 
-**1.0 Split the repo: app private, data jobs public** · S–M · High (privacy at about $0)
+Every change in this plan has to leave three things working: the hosting move, the domain move, the repo split, server-rendered pages and the Firebase project. Each step runs the gates below on staging before it ships, and on production straight after. A failed gate means roll back, not fix forward.
+
+*Baseline (10 Dec 2026, this branch):*
+- **Frontend unit tests (Vitest):** 1,000 pass, 2 skipped, **1 fails**. The failing test is `src/userMaps/session.test.ts` ("another tab's running import is not a crash"). It needs `navigator.locks`, a browser API that the Node version used here (22) doesn't provide. This is a gap in the test environment, not a product bug. Fix it first so the suite starts green: add a small `navigator.locks` stub to the test setup, or run CI on a Node version that provides it.
+- **Data-job tests (pytest, `worker/`):** 568 pass, 11 skipped, once GDAL's command-line tools are installed (`tests/test_hrrr.py` needs `gdalwarp`).
+- **CI coverage:** no workflow runs either suite in full today. Deploys ship untested, and only the routing and trails workflows run a few data-job tests.
+- **Device location has no unit tests:** `src/app/geolocation.ts` is untested.
+
+*Build first (part of this project):*
+1. A `tests.yml` workflow that runs the full Vitest suite and the full pytest suite (with `gdal-bin`) on every push and pull request.
+2. Deploys run only when it passes. That's the GitHub Pages deploy today and the Cloudflare deploy after 1.1.
+3. Unit tests for `geolocation.ts`: a fix, permission denied, timeout, and stopping a watch.
+4. A Playwright smoke suite (`frontend/e2e/`) that runs against any address, staging or production, and covers the browser checks below. Playwright is a tool that drives a real browser from a script.
+5. A post-deploy job that runs the smoke suite and the heartbeat check against production, and alerts on failure.
+
+*Gate 1: files keep ingesting into Backblaze and showing up on the site*
+
+| Check | How | Pass condition |
+|---|---|---|
+| Data-job tests | pytest in CI | All pass |
+| Ingest heartbeat | Script that reads `catalogs/health.json` on B2 | `mirror.ok` and `catalogs.ok` are true, and `catalogs.finished_at` is less than 3 hours old. Tighten to 90 minutes once 1.11 makes runs punctual |
+| B2 allows the serving domain | `curl` with an `Origin:` header | B2 answers with `access-control-allow-origin` for that domain. Today it echoes any domain; checked for both on 10 Dec 2026 |
+| The site shows the data | Playwright | The home page lists the active fires in `catalog.json`. A fire with maps lists them, and one PDF opens. One map tile and one spread-forecast frame load with HTTP 200 |
+| Build settings carried over | Deploy step | `VITE_DATA_BASE_URL` and the PostHog, TomTom and openrouteservice variables are set. A Cloudflare build doesn't inherit GitHub's variables |
+
+*Gate 2: sign-in and accounts keep working*
+
+| Check | How | Pass condition |
+|---|---|---|
+| Account unit tests | Vitest (`src/account/*`) | All pass |
+| Sign-in helper pages served | `curl` | `/__/auth/handler` and `/__/auth/iframe` return 200 HTML. `/__/firebase/init.json` returns valid JSON with the expected `authDomain` |
+| Domain authorized | Firebase project settings, readable with the public web key | The serving domain is in `authorizedDomains`. Today the list is localhost, responder-brief.firebaseapp.com, responder-brief.web.app and incibrief.com |
+| Real sign-in | Manual, on staging and production (about 10 minutes) | All of these work: Google button (Chrome); Google redirect sign-in (Safari on iOS); One Tap; email link opened on the same device and on another device; sign-out; sign-in from the installed app on Android and iOS |
+| Saved settings come back | Manual | After sign-in, saved settings and the GPS Insight connection load from Firestore |
+| Production watch | PostHog | Sign-ins in the 48 hours after each step are in line with the week before. Needs 0.2 |
+
+*Gate 3: GPS location tracking keeps working*
+
+This covers both the device's own location (the locate button, and the position dot and track on imported PDF maps) and GPS Insight fleet tracking.
+
+| Check | How | Pass condition |
+|---|---|---|
+| Unit tests | Vitest (`src/fleet/*`, the new `geolocation.ts` tests) | All pass |
+| GPS Insight allows the domain | `curl` with an `Origin:` header | `access-control-allow-origin: *`. Checked 10 Dec 2026 |
+| Fleet on the map | Playwright, with GPS Insight responses mocked | Vehicles appear, and they move after a poll |
+| Device location | Playwright with an emulated location | The locate button centers the map. The position dot shows on an imported PDF map |
+| Not blocked by headers | `curl -I` | The site is HTTPS (browsers allow location only on secure sites), and no `Permissions-Policy` header turns `geolocation` off |
+| Real device | Manual | On a phone, allow location once on the new domain. Locate works, the track records while moving, and the fleet layer shows a real vehicle |
+
+### Phase 1 — Make the site indexable (weeks 1–6)
+
+**Order of the moves.** Each step passes the release gates (0.6) before the next one starts, and each can be rolled back on its own.
+
+| Step | What | What users notice | Rollback |
+|---|---|---|---|
+| A | Move both domains' DNS to Cloudflare, still pointing at GitHub Pages. Copy every record as it is, including email (see 1.1) | Nothing | Point the nameservers back at the registrar |
+| B | Deploy the same build to Cloudflare on a staging address, and run every gate there | Nothing | Delete it |
+| C | Serve incibrief.com from Cloudflare instead of GitHub Pages (1.1). Same domain, so no data on devices moves | Nothing | Point DNS back at GitHub Pages, kept deployable for 2 weeks |
+| D | Authorize responderbrief.com in Firebase and Google Cloud; ship the data mover to incibrief.com; serve the app on responderbrief.com (1.12) | Nothing yet; the new domain isn't linked anywhere | Remove the new domain |
+| E | 301 incibrief.com to responderbrief.com, except the mover's path (1.12) | Sign in once, allow location once, move saved data with one tap | Turn off the redirect rule |
+| F | After 2–4 quiet weeks, retire GitHub Pages. Later, split the repo (1.0) | Nothing | — |
+
+Hosting moves on the old domain first (step C), so a hosting problem and a domain problem never happen at the same time.
+
+**1.0 Split the repo: app private, data jobs public** · S–M · High (privacy at about $0) · **last in Phase 1**
+- **When:** after hosting is on Cloudflare (1.1) and the domain move (1.12) has settled (step F). Until then the repo stays public, as it is today.
 - **Why:** public repos get GitHub Actions minutes free; private repos pay. The data jobs used about 18,500 billable minutes in the last 30 days, about $100 a month if private. They only process public data, and their code is already public, so they stay public. The app (frontend, Cloudflare Workers, Firebase config, later billing code, and docs like this plan) goes private.
 - **How:**
   1. **Create a new public data-jobs repo** from this one, keeping only the pipeline's history (e.g. `git filter-repo`):
@@ -255,16 +330,31 @@ Confirmed as a sister product. Agree that Wildfire Explorer owns public intent (
      - the pipeline workflows: `catalogs.yml`, `mirror.yml`, `routing.yml`, `tile.yml`, `trails.yml`, `maint.yml`;
      - the pipeline docs: `spec-backend`, `spec-frames`, `spec-hrrr`, `spec-archives`, `trails-routing/`.
 
-     None of these workflows uses `frontend/`, so the split is clean. Re-create the Actions secrets (`B2_KEY_ID`, `B2_APP_KEY`) and variables (`B2_S3_ENDPOINT`, `FRAME_BUDGET`, `PRIORITY_FIRES`) there. Run each workflow once with `dry_run`, then disable those workflows in this repo.
+     None of these workflows uses `frontend/`, so the split is clean. Re-create the Actions secrets (`B2_KEY_ID`, `B2_APP_KEY`) and variables (`B2_S3_ENDPOINT`, `FRAME_BUDGET`, `PRIORITY_FIRES`) there. Give the new repo its own copy of the data-job test workflow (Gate 1). Run each workflow once with `dry_run`, then disable those workflows in this repo.
   2. **Make this repo private** rather than creating a new private one. Its whole history goes private with it, including the app code and this plan, which are public today.
-  3. **Keep the site up through the switch.** On GitHub Free, Pages stops serving a site once its repo is private. Either finish the Cloudflare move (1.1) first, or pay for GitHub Pro ($4 a month) for the overlap and cancel it after the move. Pro is the faster route to privacy.
+  3. **The site stays up.** Hosting is already on Cloudflare by then, so GitHub Pages' rule against private repos on the Free plan no longer matters. Check that Cloudflare's deploy access still works on the private repo, and point the Cron Trigger's token (1.11) at the new data-jobs repo.
   4. **Protect the data contract.** The app reads the data-jobs repo's B2 catalogs, so keep the `schema_version` fields, bump them on breaking changes, and add a small check in the app repo's CI that fetches the live catalogs and validates them.
+- **Gates:** run all three after each of steps 1–3. Gate 1 matters most here. The data jobs move to a new repo with re-created secrets, and a missing secret stops ingest without any visible error. Watch the `health.json` heartbeat for a full day.
 - **Cost after the split:** Cloudflare $0 (free plan) or $5 a month (Workers Paid); GitHub $0; Backblaze unchanged. Cloudflare delivery also makes B2 downloads free.
 
-**1.1 Move hosting to Cloudflare (Pages + Workers)** · M · **Critical**
-- *Why:* real HTTP status codes (200/301/404/410), redirects, response headers (`X-Robots-Tag`, caching, a real CSP), and edge code for server-rendered HTML, all on a free tier. Bonus: Backblaze B2 → Cloudflare egress is free (Bandwidth Alliance), so data and PDFs can be served under `incibrief.com/…` paths (needed for 2.2).
-- *Deploys from the private app repo:* through Cloudflare's GitHub integration, or a `wrangler deploy` step in the app repo's Actions (about 1–2 minutes per deploy, well inside the 2,000 free private minutes). The Worker also hosts the server-side pieces that GitHub Pages couldn't: sitemaps, PDF proxying (2.2), and later the sign-in handoff and paid-feature checks (5.5).
-- *Watch-outs:* the Firebase Auth helper pages under `/__/auth/*` rely on `/x` being served from `x.html`. Cloudflare Pages does the same, but test Google sign-in, One Tap and redirect sign-in in Safari. Check the service worker scope. Cut DNS over with a low TTL and keep GitHub Pages deployable as a rollback for two weeks.
+**1.1 Move hosting to Cloudflare** · M · **Critical** · first
+- *Why:* real HTTP status codes (200/301/404/410), redirects, response headers (`X-Robots-Tag`, caching, a real CSP), and edge code for server-rendered HTML, all on a free tier. Bonus: Backblaze B2 → Cloudflare egress is free (Bandwidth Alliance), so data and PDFs can be served under `responderbrief.com/…` paths (needed for 2.2).
+- *How (steps A–C):*
+  - Use Cloudflare Workers with static assets, or Cloudflare Pages; both serve static files free and without limit.
+  - Build the same Vite app with `VITE_BASE=/`, and copy the build variables over from GitHub (`VITE_DATA_BASE_URL`, PostHog, TomTom, openrouteservice).
+  - Serve `index.html` for app routes with a **200**, not GitHub's 404 copy.
+  - The first deploy is the same app with no SEO changes, so any change in behaviour points at the host.
+- *DNS (step A):* incibrief.com's DNS is at Namecheap today. Besides the web records, it has:
+  - email forwarding (MX records at `registrar-servers.com`, plus an SPF record);
+  - a `google-site-verification` record.
+
+  Copy all of them. Namecheap's forwarding may stop once the nameservers leave Namecheap, so set up Cloudflare Email Routing (free) for both domains before switching, and send a test message.
+- *Deploys:* a `wrangler deploy` step in the existing Actions workflow, run only after the test workflow passes (0.6). A deploy takes about 1–2 minutes. These minutes are free while the repo is public; after 1.0 they come out of the private repo's 2,000 free minutes. The Worker also hosts the server-side pieces that GitHub Pages couldn't: sitemaps, PDF proxying (2.2), and later the sign-in handoff and paid-feature checks (5.5).
+- *Watch-outs:*
+  - **Sign-in helper pages.** The Firebase sign-in helper pages under `/__/auth/*` rely on `/x` being served from `x.html`. Check that Cloudflare serves them and `/__/firebase/init.json` unchanged (Gate 2).
+  - **Service worker.** Keep `sw.js` at the site root with the same scope, and send it with `Cache-Control: no-cache`, or a bad deploy sticks on devices.
+  - **Headers and Cloudflare features.** Add no `Permissions-Policy` header that blocks geolocation (Gate 3). Leave Rocket Loader and other script-rewriting features off.
+  - **Cutover.** Switch DNS with a low TTL (time-to-live, how long resolvers cache a record), and keep GitHub Pages deployable as a rollback for two weeks.
 - *Alternatives:* Netlify is equivalent. Vercel's free Hobby tier is limited to non-commercial use, which conflicts with the paid-product goal. Staying on GitHub Pages and prerendering HTML hourly fixes the 200s, but can't do 301/410, headers or fresh HTML between builds. Not recommended.
 
 **1.2 Server-rendered fire pages at the edge** · L · **Critical**
@@ -291,7 +381,7 @@ Update the title, description and canonical when the SPA route changes. This hel
 
 **1.7 URL hygiene** · S · Medium
 - 301 the duplicates (`/release-notes`, `/privacy-policy`, `/terms-of-use`, trailing slashes).
-- 301 `responderbrief.com/*` and `www.responderbrief.com/*` to the same path on `incibrief.com`.
+- 301 `incibrief.com/*` and `www.incibrief.com/*` to the same path on `responderbrief.com` (1.12), and `www.responderbrief.com` to the apex.
 - Canonical URLs drop share-state query strings.
 - `noindex` on `/s` (QR share landing), `/account` and `/health`.
 
@@ -311,9 +401,69 @@ Lazy-load PDF.js, zxing (QR scanning), geotiff, Firebase and the routing worker.
 **1.11 Reliable data refresh** · S · High
 - **Problem:** the catalog and mirror jobs are scheduled hourly, but over the last 30 days they ran about 85 times each, roughly every 6–14 hours. GitHub drops scheduled runs under load. Fire pages, sitemap `lastmod` dates and "updated" lines in titles are only as fresh as these jobs, and per-fire searches peak in the first hours of an incident.
 - **Fix:** a Cloudflare Cron Trigger (free) in the app's Cloudflare account calls GitHub's `workflow_dispatch` API for the catalogs and mirror workflows on time. Keep the cron schedules as a fallback; the existing shared concurrency group prevents overlapping writes.
-- The Worker needs a fine-grained GitHub token with Actions write access to the data-jobs repo only, stored as a Worker secret.
+- The Worker needs a fine-grained GitHub token with Actions write access to the repo that runs the data jobs only, stored as a Worker secret. That's this repo until the split (1.0), then the data-jobs repo.
+- Gate 1's heartbeat check (0.6) confirms the runs actually happen on time.
 
-### Phase 2 — Programmatic page families (weeks 3–10)
+**1.12 Move the site to responderbrief.com** · M · High (brand; no lost user data) · after 1.1, before 1.2 goes live
+- **Why before 1.2:** fire pages should be indexed once, on the final domain.
+- **When:** off-season (by February), when few crews rely on offline maps in the field.
+
+*What users lose without help.* A browser stores each site's data separately, by domain. Everything saved under incibrief.com stays behind:
+
+| Saved on the device under incibrief.com | On responderbrief.com | Plan |
+|---|---|---|
+| Sign-in session | Signed out | Sign in once. Accounts, settings and GPS Insight connections are in Firestore, keyed by user ID, so they come back |
+| Location permission | Asked again | Allow once. Explain it on first open |
+| Offline fire downloads (IndexedDB) | Missing | The mover copies them, or the user downloads again |
+| Imported PDF maps (browser file storage, OPFS) | Missing | **The mover copies them.** They are the user's own files, and we can't re-download them |
+| Drawings per fire, location tracks, map style, theme (localStorage) | Missing | The mover copies them |
+| Installed app (PWA) | The old icon opens incibrief.com, which redirects | Prompt to install again from the new domain |
+| QR share links and printed QR codes | Keep working | The QR reader accepts any domain, and the 301 forwards old links |
+
+Offline, an old installed app keeps opening its cached incibrief.com copy with all its data (the service worker falls back to its cache when there's no network). Nobody loses access in the field partway through the move.
+
+*The data mover.* Only pages on incibrief.com can read incibrief.com's saved data, so it has to be handed over before the redirect:
+1. Ship a small `/move` page and a service-worker update to incibrief.com in step D, so the code is on devices before the redirect.
+2. When a device has no saved data on responderbrief.com, show a dismissible banner: "Used Incibrief on this device? Bring your offline maps, imported PDFs and drawings over."
+3. The button opens `incibrief.com/move` in a popup window. It must be a separate window, not an embedded frame, because browsers wall off storage inside embedded frames.
+4. The mover reads the old IndexedDB, file storage and localStorage, and sends them to responderbrief.com with `postMessage` (a browser API for messages between windows). Both sides check the other's exact origin. The new site saves the data and confirms.
+5. Large libraries move in chunks, with a progress bar. Nothing is deleted on the old domain, so a failed move can be retried.
+6. The redirect rule skips `/move` and its files for 6–12 months, then the mover is retired.
+
+*Firebase and Google settings* (step D, before any user arrives):
+- **Firebase authorized domains:** add `responderbrief.com` and the staging hostname. Keep `incibrief.com` until the rollback window ends.
+- **Google Cloud consent screen:** add `responderbrief.com` to its authorized domains. Google asks the project owner to verify the domain in Search Console first (0.1).
+- **OAuth client:**
+  - add `https://responderbrief.com/__/auth/handler` to its authorized redirect URIs;
+  - add `https://responderbrief.com` to its authorized JavaScript origins (Google button and One Tap).
+- **Self-hosted sign-in domain:** change `SELF_HOSTED_AUTH_DOMAIN` in `frontend/src/app/config.ts` to `responderbrief.com` and rebuild, so the sign-in helper (`/__/auth/*`) runs on the new domain.
+- **Email-link sign-in:** it builds its return link from the current domain, so it moves by itself. A link requested on the old domain and opened after the switch redirects with its code intact, and the user confirms their email once.
+- **API key restrictions:**
+  - The Firebase web key has no website restriction today (a request from responderbrief.com worked). If one is added later, list both domains.
+  - Check the TomTom and openrouteservice keys for domain restrictions, and add responderbrief.com.
+
+*Code and content to change* (one pull request, behind the gates):
+- **Domain references:**
+  - `src/app/config.ts` (sign-in domain);
+  - `index.html` (the `og:image` URL);
+  - `public/manifest.webmanifest` (name);
+  - `src/panels/LegalViews.tsx` (the privacy policy and terms name the domain);
+  - `src/panels/releaseNotes.ts`;
+  - comments in `src/share/transport.ts`, `src/account/auth.ts`, `src/account/oneTap.ts` and `scripts/fetch-auth-helper.mjs`.
+- **Tests that hard-code the old domain:** `src/share/qrRoundTrip.test.ts` and `src/share/shareCodec.test.ts`. Add a test that a link on the old domain still opens.
+- **Notice to users:** a release note, plus an in-app banner a week ahead: "Incibrief is now Responder Brief at responderbrief.com".
+
+*Redirects* (step E):
+- A Cloudflare redirect rule sends `incibrief.com/*` and `www.incibrief.com/*` to the same path and query on `https://responderbrief.com` with a **301**, except `/move` and its files.
+- `www.responderbrief.com` 301s to the apex.
+- File Search Console's Change of Address (0.1).
+
+*Gates:* all three gates, on staging, on responderbrief.com before the redirect, and again after it. Add these for this step:
+- an old QR link opens on the new domain;
+- an old fire URL lands on the same fire;
+- the mover carries a test set of offline downloads, an imported PDF and drawings, on Chrome (Android and desktop) and Safari (iOS).
+
+### Phase 2 — Programmatic page families (weeks 4–12)
 
 **2.1 Fire pages as professional briefings, kept as archives** · M (on top of 1.2) · **Very high**, the main traffic engine
 - **Title** (list only what exists): `Hagen Fire (OR): IAP Maps, IR, Progression & Spread Forecast | Responder Brief`. Google shows about 60 characters, so when a title runs long drop the brand suffix first, then the lowest-value term. Say "IAP maps", not "IAP": since June 2026 the full IAP documents on the federal FTP need a FAMAuth login, and only the maps are public. Promising "IAP" would mislead.
@@ -336,7 +486,7 @@ Lazy-load PDF.js, zxing (QR scanning), geotiff, Firebase and the routing worker.
 - `/fire/{slug}/maps` lists every PDF by type and date: thumbnail, page count, georeferenced yes or no, "open on map", and download.
 - Title: `Hagen Fire IAP Maps, Ops & IR Maps (77 maps, updated Nov 23) | Responder Brief`.
 - The current competition for these queries is InciWeb gallery pages and raw FTP "Index of /public/incident_specific_maps/…" directory listings, which a clean, dated page should beat.
-- Serve PDFs from `incibrief.com/…` paths (a Worker proxy over B2, cached) with an HTTP header `Link: <https://incibrief.com/fire/{slug}/maps>; rel="canonical"`. Search credit then goes to the HTML page, not to B2 or FTP copies.
+- Serve PDFs from `responderbrief.com/…` paths (a Worker proxy over B2, cached) with an HTTP header `Link: <https://responderbrief.com/fire/{slug}/maps>; rel="canonical"`. Search credit then goes to the HTML page, not to B2 or FTP copies.
 - Credit the IMT and link the NWCG FTP source on every page.
 
 **2.3 National daily brief** (`/sitrep`) · M · High in season
@@ -448,7 +598,7 @@ The data already exists. Serves "structures threatened [fire]" queries and insur
 
 **5.5 Shared sign-in and billing with Wildfire Explorer** (~April 2027) · L · High (paid conversion)
 - **Flow:** users pay on Wildfire Explorer (Stripe Checkout) → Stripe notifies Wildfire Explorer's server → the server marks the account as paid on the user's Firebase login record or in a Firestore document. Firebase's Stripe extension does this out of the box. Responder Brief reads the paid status from the user's login and refreshes it straight after checkout, so it shows up immediately rather than within the hour.
-- **Signed in on arrival:** both sites use the shared Firebase project (0.5), but fires.cornea.is and incibrief.com are different domains, and each keeps its own sign-in session. Two ways to carry it over:
+- **Signed in on arrival:** both sites use the shared Firebase project (0.5), but fires.cornea.is and responderbrief.com are different domains, and each keeps its own sign-in session. Two ways to carry it over:
   - **Version 1 (cheap):** both sites use the same Google sign-in client, and Responder Brief turns on Google One Tap's automatic sign-in. Google users then usually arrive signed in with no click. Email-link users sign in once.
   - **Version 2 (everyone):** when a signed-in user clicks over, Wildfire Explorer adds a one-time code to the link that expires within a minute. Responder Brief's Worker swaps it for a Firebase sign-in token, the page signs in with it and removes the code from the address bar. Never put tokens themselves in URLs, because URLs leak into history, logs and analytics.
 - **SEO rules:**
@@ -473,15 +623,16 @@ Assumes about 60–70% of one developer's time on SEO through May, then less in 
 
 | When | Ship | Why then |
 |---|---|---|
-| **Dec – mid-Jan** | 0.1–0.5, 1.0, 1.1, 1.3, 1.4, 1.5, 1.7, 1.11 | Split the repo and choose the shared Firebase project before anything else builds on them. Unblock indexing. Off-season is the safe time to move hosting. |
-| **mid-Jan – Feb** | 1.2 + 2.1 (together), 1.6, 1.8, 3.6 | Fire pages become real pages. Archived fires give Google about 70 strong pages to index straight away. |
-| **Feb – Mar** | 2.2, 2.5, 3.1, 1.9, 1.10, 6.1 | Map libraries, feature pages and conversion prompts, before anyone searches in volume. |
+| **Dec – early Jan** | 0.6 (gates first), 0.1–0.4, 0.5 (decision), 1.1 (steps A–C), 1.11, 1.3, 1.5 | Gates before anything moves. Off-season is the safe time to move hosting. |
+| **Jan** | 1.12 (steps D–E), with 0.3 | Move the domain before Google indexes the fire pages, so they're indexed once, on the final domain. |
+| **mid-Jan – Feb** | 1.2 + 2.1 (together), 1.4, 1.6, 1.7, 1.8, 3.6 | Fire pages become real pages on responderbrief.com. Archived fires give Google about 70 strong pages to index straight away. |
+| **Feb – Mar** | 2.2, 2.5, 3.1, 1.9, 1.10, 6.1; 1.0 (repo split) after step F; 0.5 account move if agreed | Map libraries, feature pages and conversion prompts, before anyone searches in volume. The repo goes private once hosting and domain have been quiet for 2–4 weeks. |
 | **Mar – Apr** | 2.3, 2.4, 3.2, first 6 guides (3.3), 4.2, 4.5 (Android), **5.5 + 4.1 (Wildfire Explorer integration and links)** | Southwest and Southern Plains seasons start. Hubs and the daily brief need weeks to be crawled and trusted. The integration lands about 2 months before the western peak. |
 | **May – Jun** | remaining guides, 3.4, 4.3, 4.4, 4.6, 4.7, 5.1 | Community launch timed to the western season; alerts drive sign-ups. |
 | **Jul – Oct** | 4.8 per large fire, 3.5 monthly, 2.6 if agreed, 5.2–5.4 | Run the playbook in season. Build secondary-audience features with in-season feedback. |
 | **Nov – Dec 2027** | Review: prune or merge pages that don't perform, refresh guides, plan year 2 | Off-season clean-up. |
 
-Critical path: **1.0/1.1 → 1.2/2.1 → 1.4 → 0.1 sitemap submission**, then **0.5 → 5.5 → 4.1** for the integration. Everything else can slip without blocking the rest.
+Critical path: **0.6 → 1.1 → 1.12 → 1.2/2.1 → 1.4 → 0.1 sitemap submission**, then **0.5 → 5.5 → 4.1** for the integration. The repo split (1.0) is off the critical path. Everything else can slip without blocking the rest.
 
 ---
 
@@ -491,7 +642,7 @@ Confidence is low: there is no current baseline (A11) and no paid keyword data. 
 
 | Checkpoint | Target |
 |---|---|
-| End of Feb 2027 | GSC verified; 100% of indexable fire URLs return 200 with unique titles; sitemaps submitted; ≥ 300 pages indexed; #1 for "responder brief" and "incibrief" |
+| End of Feb 2027 | GSC verified for both domains and Change of Address filed; incibrief.com URLs all 301 to responderbrief.com; 100% of indexable fire URLs return 200 with unique titles; sitemaps submitted; ≥ 300 pages indexed; #1 for "responder brief" and "incibrief" |
 | End of May 2027 | ≥ 1,000 pages indexed; first non-brand clicks from archives, guides and feature pages; 500–2,000 organic sessions a month |
 | Peak (Jul–Aug 2027) | **10,000–50,000 organic sessions a month.** Upper end assumes Phase 2 is live before June and the Wildfire Explorer links (4.1) are live by about April; without 4.1, expect the lower third. For scale: Wildfire Explorer's fire pages alone drew ~143k organic sessions over the 2026 season, for broader public intent. |
 | Conversion | 1–3% of organic sessions sign up (with 6.1 and 5.1), about 100–1,500 sign-ups a month at peak |
@@ -510,9 +661,12 @@ Leading indicators to watch weekly in season: indexed fire pages vs eligible; av
 | **Duplicating government content** (mirrored PDFs) | HTML library pages add the index, dates, georeferencing and map view. PDFs carry `rel=canonical` to them (2.2). Credit the IMT and NWCG FTP. Keep the polite crawl behavior already in place. |
 | **Operational-safety and liability perception** (evacuations, forecasts) | Keep "not operational guidance" disclaimers; link official sources on every fire page; date every AI summary and forecast. |
 | **Repo split breaks the data contract** (the app reads catalogs the public repo writes) | `schema_version` fields, bumped on breaking changes; a CI check in the app repo against the live catalogs (1.0). |
-| **The site goes down when the repo turns private** (GitHub Free doesn't serve Pages from private repos) | Move hosting to Cloudflare first, or pay for GitHub Pro ($4 a month) for the overlap (1.0). |
+| **The site goes down when the repo turns private** (GitHub Free doesn't serve Pages from private repos) | Hosting moves to Cloudflare first; the repo turns private last (1.0). |
 | **Shared accounts get harder to merge later** | Choose the shared Firebase project now (0.5), while Responder Brief has few accounts. |
-| **Hosting move breaks sign-in or offline mode** | Staging domain first; test the Firebase redirect and One Tap, the service worker and offline downloads; low-TTL DNS cutover; GitHub Pages rollback for 2 weeks. |
+| **A move breaks ingest, sign-in or GPS tracking** | Release gates (0.6) on staging and production at every step. Hosting moves on the old domain first (step C), so hosting and domain problems never coincide. Low-TTL DNS cutover; GitHub Pages rollback for 2 weeks; the redirect is one rule to turn off. |
+| **The domain move loses data saved on devices** (offline maps, imported PDFs, drawings) | Data mover shipped before the redirect (1.12); nothing deleted on the old domain; old installed apps keep working offline; move off-season. |
+| **Ingest stalls without anyone noticing** | Heartbeat check on `health.json` after every deploy and on a schedule (0.6); on-time triggering (1.11). |
+| **Email to incibrief.com stops when DNS moves** | Copy MX and SPF records, set up Cloudflare Email Routing before switching nameservers, and send a test message (1.1). |
 | **Data-provider terms** (Pyrecast forecasts on public, indexed pages) | Confirm with Pyrecast/Pyregence that indexed pages showing their forecasts are fine, and ask for a showcase link (4.2). |
 | **Seasonality**: shipping late wastes a year | Critical path done by the end of February; hubs and the daily brief by April. |
 | **One developer** | Phases 1–2 are mostly code and automate themselves. Content (Phase 3) is the most cuttable part. Phase 4 is mostly short, recurring tasks. |
@@ -526,3 +680,4 @@ Leading indicators to watch weekly in season: indexed fire pages vs eligible; av
 3. **Earlier links:** can Wildfire Explorer link to Responder Brief fire pages before the April integration (4.1)?
 4. **A fire-professional reviewer:** is there someone who could review and byline guides (3.3) and appear on the About page?
 5. **Pyrecast:** is there an existing relationship to ask about indexed forecast pages and a showcase link?
+6. **Email:** incibrief.com forwards email through Namecheap. Which addresses are in use, and where should they forward once DNS moves to Cloudflare? Should responderbrief.com get the same addresses?
