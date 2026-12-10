@@ -421,3 +421,40 @@
   font-size: 12.5px;
   color: var(--color-text-muted);
 }
+
+/* "Bring my data" from the old domain (src/move/MoveBanner.tsx). */
+.rd-move-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 10px 0;
+  margin-inline: max(24px, calc((100% - var(--rd-dir-width)) / 2));
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-size: 13px;
+}
+.rd-move-banner .rd-move-body { flex: 1; }
+.rd-move-body { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+.rd-move-line { flex: 1 1 16rem; }
+.rd-move-btn {
+  font: inherit;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  cursor: pointer;
+}
+.rd-move-close {
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 6px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
