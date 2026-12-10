@@ -453,7 +453,7 @@ Offline, an old installed app keeps opening its cached incibrief.com copy with a
 *Limits of the mover:*
 - **iPhone and iPad Home Screen apps.** A Home Screen app keeps its own storage, apart from Safari, and a popup opened from it uses Safari's. So the mover can't reach data saved inside an incibrief.com Home Screen app.
   - **Fix before step E:** a "Save a backup file" button on incibrief.com and "Open a backup file" on responderbrief.com, with the same checks. Size: S, reusing the mover's code.
-  - Check analytics first for how many visitors use the Home Screen app on iOS.
+  - **How many it affects:** iOS was 27% of visitors in the 60 days to 10 Dec (11,262 people). Every analytics event now carries `display_mode` (installed app or browser), so the Home Screen share will be known a few weeks after the next deploy, before step E.
 - **Phones:** the popup opens as a new tab; both tabs must stay open. If the phone pauses the background tab, the move stops with "try again", and the retry skips finished items.
 - **Safari's 7-day rule:** Safari deletes a site's storage after 7 days of use without a visit (Home Screen apps are exempt). After step E, incibrief.com visits are redirects and don't count. So in Safari tabs, the mover reaches users who visited in the week before step E. The in-app notice a week ahead (below) should link to responderbrief.com, where the banner offers the move.
 
