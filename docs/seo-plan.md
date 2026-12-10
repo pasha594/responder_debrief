@@ -260,10 +260,12 @@ Confirmed as a sister product. Agree that Wildfire Explorer owns public intent (
 Every change in this plan has to leave three things working: the hosting move, the domain move, the repo split, server-rendered pages and the Firebase project. Each step runs the gates below on staging before it ships, and on production straight after. A failed gate means roll back, not fix forward.
 
 *Baseline (10 Dec 2026, this branch):*
-- **Frontend unit tests (Vitest):** 1,000 pass, 2 skipped, **1 fails**. The failing test is `src/userMaps/session.test.ts` ("another tab's running import is not a crash"). It needs `navigator.locks`, a browser API that the Node version used here (22) doesn't provide. This is a gap in the test environment, not a product bug. Fix it first so the suite starts green: add a small `navigator.locks` stub to the test setup, or run CI on a Node version that provides it.
+- **Frontend unit tests (Vitest):** 1,000 pass, 2 skipped, **1 fails**. The failing test is `src/userMaps/session.test.ts` ("another tab's running import is not a crash"). It needs `navigator.locks`, a browser API that the Node version used here (22) doesn't provide. This is a gap in the test environment, not a product bug. Fix it first so the suite starts green. *Done 10 Dec: a test-only stand-in for older Node.*
 - **Data-job tests (pytest, `worker/`):** 568 pass, 11 skipped, once GDAL's command-line tools are installed (`tests/test_hrrr.py` needs `gdalwarp`).
 - **CI coverage:** no workflow runs either suite in full today. Deploys ship untested, and only the routing and trails workflows run a few data-job tests.
 - **Device location has no unit tests:** `src/app/geolocation.ts` is untested.
+
+*Status (10 Dec 2026):* items 1–3 are on the branch, and so is an HTTP-level check script (`frontend/scripts/release-gates.mjs`) that covers every non-browser row below. Production passes all 14 of its checks; the one warning is the known 404 status on fire pages (A1). Item 4's browser suite has started with an offline check (`frontend/e2e/offline-shell.mjs`). Still to come: the data, fleet and location browser checks, and the post-deploy job. Frontend tests: 1,010 pass, 2 skipped.
 
 *Build first (part of this project):*
 1. A `tests.yml` workflow that runs the full Vitest suite and the full pytest suite (with `gdal-bin`) on every push and pull request.
@@ -277,7 +279,7 @@ Every change in this plan has to leave three things working: the hosting move, t
 | Check | How | Pass condition |
 |---|---|---|
 | Data-job tests | pytest in CI | All pass |
-| Ingest heartbeat | Script that reads `catalogs/health.json` on B2 | `mirror.ok` and `catalogs.ok` are true, and `catalogs.finished_at` is less than 3 hours old. Tighten to 90 minutes once 1.11 makes runs punctual |
+| Ingest heartbeat | Script that reads `catalogs/health.json` on B2 | `mirror.ok` and `catalogs.ok` are true, and `catalogs.finished_at` is less than 18 hours old. Runs drift 8–15 hours apart today because GitHub drops scheduled runs; tighten to 2 hours once 1.11 makes them punctual |
 | B2 allows the serving domain | `curl` with an `Origin:` header | B2 answers with `access-control-allow-origin` for that domain. Today it echoes any domain; checked for both on 10 Dec 2026 |
 | The site shows the data | Playwright | The home page lists the active fires in `catalog.json`. A fire with maps lists them, and one PDF opens. One map tile and one spread-forecast frame load with HTTP 200 |
 | Build settings carried over | Deploy step | `VITE_DATA_BASE_URL` and the PostHog, TomTom and openrouteservice variables are set. A Cloudflare build doesn't inherit GitHub's variables |
@@ -348,10 +350,11 @@ Hosting moves on the old domain first (step C), so a hosting problem and a domai
   - Copy incibrief.com's web records and its `google-site-verification` record as they are.
   - No incibrief.com email addresses are in use, so drop its email-forwarding records (MX at `registrar-servers.com`, and its SPF record).
   - Publish "this domain sends no email" records on both domains (SPF `v=spf1 -all`, DMARC `p=reject`), so nobody can send mail that claims to come from them.
-- *Deploys:* a `wrangler deploy` step in the existing Actions workflow, run only after the test workflow passes (0.6). A deploy takes about 1–2 minutes. These minutes are free while the repo is public; after 1.0 they come out of the private repo's 2,000 free minutes. The Worker also hosts the server-side pieces that GitHub Pages couldn't: sitemaps, PDF proxying (2.2), and later the sign-in handoff and paid-feature checks (5.5).
+- *Deploys:* from GitHub Actions (`deploy-cloudflare.yml`, staging first), run only after the test workflow passes (0.6). Deploys can't run from a Claude cloud session: its network layer replaces the upload token Cloudflare issues during a deploy. A deploy takes about 1–2 minutes. These minutes are free while the repo is public; after 1.0 they come out of the private repo's 2,000 free minutes. The Worker also hosts the server-side pieces that GitHub Pages couldn't: sitemaps, PDF proxying (2.2), and later the sign-in handoff and paid-feature checks (5.5).
 - *Watch-outs:*
   - **Sign-in helper pages.** The Firebase sign-in helper pages under `/__/auth/*` rely on `/x` being served from `x.html`. Check that Cloudflare serves them and `/__/firebase/init.json` unchanged (Gate 2).
   - **Service worker.** Keep `sw.js` at the site root with the same scope, and send it with `Cache-Control: no-cache`, or a bad deploy sticks on devices.
+  - **Offline shell (found 10 Dec).** Cloudflare's default asset handling redirects `/index.html` to `/`. The service worker keeps `/index.html` for offline use, and browsers refuse a cached redirect as the answer to opening a page, so fire pages would not open offline. Fixed on the branch: the service worker re-wraps that response. A browser check reproduces the failure without the fix and runs in CI.
   - **Headers and Cloudflare features.** Add no `Permissions-Policy` header that blocks geolocation (Gate 3). Leave Rocket Loader and other script-rewriting features off.
   - **Cutover.** Switch DNS with a low TTL (time-to-live, how long resolvers cache a record), and keep GitHub Pages deployable as a rollback for two weeks.
 - *Alternatives:* Netlify is equivalent. Vercel's free Hobby tier is limited to non-commercial use, which conflicts with the paid-product goal. Staying on GitHub Pages and prerendering HTML hourly fixes the 200s, but can't do 301/410, headers or fresh HTML between builds. Not recommended.
