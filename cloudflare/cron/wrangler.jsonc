@@ -1,0 +1,26 @@
+// Reliable data refresh (SEO plan, project 1.11). GitHub drops scheduled
+// workflow runs under load (the hourly catalog job ran about twice a day in
+// December 2026), so Cloudflare's cron starts the data jobs on time through
+// GitHub's workflow_dispatch API. The GitHub schedules stay as a fallback;
+// the jobs' shared concurrency group (worker-b2-writes) prevents overlapping
+// writes.
+//
+// Deployed from main by .github/workflows/deploy-cloudflare.yml, which also
+// sets the GITHUB_DISPATCH_TOKEN secret (a fine-grained token with Actions:
+// Read and write on this repository only).
+{
+  "$schema": "../../frontend/node_modules/wrangler/config-schema.json",
+  "name": "responder-brief-cron",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": {
+    "crons": ["7 * * * *", "41 * * * *"]
+  },
+  "vars": {
+    "GITHUB_REPO": "pasha594/responder_debrief",
+    "GITHUB_REF": "main"
+  },
+  "observability": { "enabled": true }
+}

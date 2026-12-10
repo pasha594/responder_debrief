@@ -9,6 +9,7 @@ on:
     paths:
       - "frontend/**"
       - "worker/**"
+      - "cloudflare/**"
       - ".github/workflows/tests.yml"
   pull_request:
   workflow_call:
@@ -38,6 +39,9 @@ jobs:
 
       - name: Unit tests (Vitest)
         run: npx vitest run
+
+      - name: Cron Worker tests (node --test)
+        run: node --test ../cloudflare/cron/src/index.test.mjs
 
       - name: Build (served from /)
         env:
