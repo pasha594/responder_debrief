@@ -641,7 +641,7 @@ export function MyMapsSection() {
       )}
       {iosTab && (
         <p className="rd-my-maps-note">
-          Safari may clear saved maps after a week away. Add Incibrief to your Home Screen to keep
+          Safari may clear saved maps after a week away. Add Responder Brief to your Home Screen to keep
           them.
         </p>
       )}

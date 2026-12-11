@@ -5,7 +5,7 @@
  *
  * Sign-in methods (owner's choice): Google, and a passwordless email link.
  * Google uses a popup, except where the helper pages are self-hosted
- * (incibrief.com) AND the page runs as an installed home-screen app — there
+ * (responderbrief.com) AND the page runs as an installed home-screen app — there
  * a popup opens in a separate browser sheet, so a same-site redirect is the
  * reliable path. A blocked popup falls back to that redirect too.
  */
@@ -30,18 +30,18 @@ import {
   type UserCredential,
 } from 'firebase/auth';
 import { providerOf, type AuthProvider } from './sessionPeek';
-import { FIREBASE_CONFIG, SELF_HOSTED_AUTH_DOMAIN } from '../app/config';
+import { FIREBASE_CONFIG, SELF_HOSTED_AUTH_DOMAINS } from '../app/config';
 import { HREF_ACCOUNT } from '../app/router';
 
 /** The sign-in helper is served by this site itself (prod only). */
-export const SELF_HOSTED = window.location.hostname === SELF_HOSTED_AUTH_DOMAIN;
+export const SELF_HOSTED = SELF_HOSTED_AUTH_DOMAINS.includes(window.location.hostname);
 
 let app: FirebaseApp | null = null;
 /** The one Firebase app (also used by fleet/credentials.ts for Firestore). */
 export function getFirebaseApp(): FirebaseApp {
   app ??= initializeApp({
     ...FIREBASE_CONFIG,
-    authDomain: SELF_HOSTED ? SELF_HOSTED_AUTH_DOMAIN : FIREBASE_CONFIG.authDomain,
+    authDomain: SELF_HOSTED ? window.location.hostname : FIREBASE_CONFIG.authDomain,
   });
   return app;
 }

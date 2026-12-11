@@ -1,7 +1,7 @@
 // Self-hosts Firebase Auth's sign-in helper pages under dist/__/ so
-// incibrief.com can be the authDomain (see FIREBASE_CONFIG in
+// responderbrief.com can be the authDomain (see SELF_HOSTED_AUTH_DOMAINS in
 // src/app/config.ts): Google's account chooser then says "continue to
-// incibrief.com", and redirect sign-in works in Safari, which blocks the
+// responderbrief.com", and redirect sign-in works in Safari, which blocks the
 // cross-site storage a firebaseapp.com helper would need.
 //
 // Firebase's "Option 4" (docs/auth/web/redirect-best-practices): the files

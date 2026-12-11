@@ -2,7 +2,7 @@
  * From share bytes to QR text and back. Every code — a single one or each
  * frame of an animated run — reads as a link into the app:
  *
- *   https://incibrief.com/s#<digits>
+ *   https://responderbrief.com/s#<digits>
  *
  * so a phone's own camera app opens it when online (the part after '#' never
  * leaves the phone), while the in-app scanner reads it offline. The digits

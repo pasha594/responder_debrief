@@ -27,6 +27,16 @@ export interface ReleaseDay {
 
 export const RELEASE_NOTES: ReleaseDay[] = [
   {
+    date: '2026-12-11',
+    notes: [
+      {
+        title: 'Incibrief is now Responder Brief, at responderbrief.com',
+        summary:
+          'Old incibrief.com links, bookmarks and QR codes still work and open the same page. On the new address, sign in once, allow location once, and download offline fires and add your maps again.',
+      },
+    ],
+  },
+  {
     date: '2026-12-09',
     notes: [
       {
@@ -349,7 +359,7 @@ export const RELEASE_NOTES: ReleaseDay[] = [
     notes: [
       {
         title: 'Link previews',
-        summary: 'Incibrief links shared by text or chat now show a title, description and image.',
+        summary: 'Responder Brief links shared by text or chat now show a title, description and image.',
       },
     ],
   },
@@ -363,7 +373,7 @@ export const RELEASE_NOTES: ReleaseDay[] = [
       },
       {
         title: 'Install as an app',
-        summary: "Add Incibrief to your phone's home screen. It opens even with no connection.",
+        summary: "Add Responder Brief to your phone's home screen. It opens even with no connection.",
       },
       {
         title: 'Incident map dates',
@@ -465,7 +475,7 @@ export const RELEASE_NOTES: ReleaseDay[] = [
       },
       {
         title: 'Sources page',
-        summary: "A new page lists every official source behind Incibrief's data.",
+        summary: "A new page lists every official source behind Responder Brief's data.",
       },
       {
         title: 'Newest hotspots on long fires',

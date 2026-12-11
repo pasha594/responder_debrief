@@ -341,7 +341,8 @@ describe('versioning and corruption', () => {
 
   it('parses share links from any origin, and nothing else', () => {
     const digits = bytesToDigits(singleCodeBytes(encodeShareBody(base())));
-    for (const origin of ['https://incibrief.com/s#', 'http://localhost:5173/s#', 'https://x.github.io/responder_debrief/s#']) {
+    // incibrief.com: codes printed before the move to responderbrief.com.
+    for (const origin of ['https://responderbrief.com/s#', 'https://incibrief.com/s#', 'http://localhost:5173/s#', 'https://x.github.io/responder_debrief/s#']) {
       const parsed = parseShareText(origin + digits);
       expect(parsed?.kind).toBe('single');
     }

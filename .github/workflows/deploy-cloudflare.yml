@@ -3,9 +3,9 @@ name: Deploy frontend (Cloudflare)
 # SEO plan 1.1. Every push deploys the same app to a workers.dev staging
 # address (step B); pushes to main also deploy the production Worker. Both
 # deploy only after the tests pass and are then checked with the release
-# gates. Until step C attaches incibrief.com to the production Worker, the
-# public site is still GitHub Pages (deploy-pages.yml), which stays deployable
-# as the rollback for two weeks after the switch.
+# gates. The production Worker serves responderbrief.com (incibrief.com
+# 301-redirects to it). GitHub Pages (deploy-pages.yml) stays deployable as
+# a rollback until about 24 Dec 2026.
 #
 # Needs repository secrets CLOUDFLARE_API_TOKEN (Workers Scripts: Edit) and
 # CLOUDFLARE_ACCOUNT_ID. Without them the deploy steps are skipped.
@@ -137,7 +137,7 @@ jobs:
         run: npx wrangler deploy
 
       - name: Release gates against the live site
-        run: node scripts/release-gates.mjs https://incibrief.com | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node scripts/release-gates.mjs https://responderbrief.com | tee -a "$GITHUB_STEP_SUMMARY"
 
   cron:
     # The data-refresh Worker (SEO plan 1.11). Its GITHUB_DISPATCH_TOKEN

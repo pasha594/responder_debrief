@@ -13,7 +13,7 @@ import { FountainDecoder } from './fountain';
 import { planShareCodes, versionOf } from './qrCodes';
 import { parseShareText } from './transport';
 
-const PREFIX = 'https://incibrief.com/s#';
+const PREFIX = 'https://responderbrief.com/s#';
 
 beforeAll(async () => {
   const wasm = readFileSync(
