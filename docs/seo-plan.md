@@ -1,6 +1,6 @@
-# SEO plan: getting Responder Brief (responderbrief.com) ranking (draft, December 2026)
+# SEO plan: getting Responder Brief (responderbrief.com) ranking (December 2026)
 
-Status: **draft for review. Nothing here is implemented.** Updated 10 Dec 2026 with the decisions below.
+Status: **in progress.** Updated 11 Dec 2026. Live: release gates (0.6, HTTP checks), Cloudflare hosting (1.1), on-time data jobs (1.11), the move to responderbrief.com (1.12, steps A–E), and the quick wins 1.3–1.7. Next: step F (week of 14 Dec), then server-rendered fire pages (1.2 + 2.1).
 Audience: primarily wildland fire professionals (crews, hotshots, IMTs (Incident Management Teams), FBANs (Fire Behavior Analysts), dispatch); secondarily people who watch fires for work (utilities, real estate, insurance, emergency management).
 Constraints: one developer plus Claude does the work; goals are active users and sign-ups, a paid product later, and credibility with agencies. Capturing broad public traffic is **not** a goal.
 
@@ -231,6 +231,8 @@ Lessons:
 **0.1 Google Search Console + Bing Webmaster Tools** · S · Critical for measurement
 Verify **both** domain properties by DNS TXT record: responderbrief.com (canonical) and incibrief.com (to watch its redirects). First check whether incibrief.com is already verified: it has a `google-site-verification` record (A11). After the redirect goes live (1.12), file Search Console's Change of Address from incibrief.com to responderbrief.com. Submit responderbrief.com's sitemaps once 1.4 ships. Bing matters more than its search share suggests, because several AI assistants draw on its index. Before Phase 1 ships, use URL Inspection to record how Google sees `/` and a fire page today.
 
+*Status (11 Dec 2026):* both domains are verified in Search Console and the Change of Address from incibrief.com to responderbrief.com is filed. Bing Webmaster Tools: the verification file is served at `/BingSiteAuth.xml`. Owner to do: finish Bing verification (or import the site from Search Console), then submit `https://responderbrief.com/sitemap.xml` in both.
+
 **0.2 Working analytics baseline** · S · High
 Find out which PostHog project the production key writes to (A11), and confirm events arrive. Build one dashboard: organic sessions by page family (fire, maps, hub, guide, feature), landing page → sign-up conversion, web vitals by route, plus GSC clicks and impressions by page family (exported or via the Search Console API).
 
@@ -265,7 +267,7 @@ Every change in this plan has to leave three things working: the hosting move, t
 - **CI coverage:** no workflow runs either suite in full today. Deploys ship untested, and only the routing and trails workflows run a few data-job tests.
 - **Device location has no unit tests:** `src/app/geolocation.ts` is untested.
 
-*Status (10 Dec 2026):* items 1–3 are on the branch, and so is an HTTP-level check script (`frontend/scripts/release-gates.mjs`) that covers every non-browser row below. Production passes all 14 of its checks; the one warning is the known 404 status on fire pages (A1). Item 4's browser suite has started with an offline check (`frontend/e2e/offline-shell.mjs`). Still to come: the data, fleet and location browser checks, and the post-deploy job. Frontend tests: 1,010 pass, 2 skipped.
+*Status (11 Dec 2026):* items 1–3 are live. The HTTP check script (`frontend/scripts/release-gates.mjs`) runs against staging and production on every deploy and fails the deploy job on any failed check (it retries for up to 90 seconds while a new version reaches every Cloudflare location). It has 20 checks: the 14 below plus 6 for SEO (1.3–1.7). Production passes all 20; the one warning is `/index.html`'s 307 redirect, which the service worker handles. Item 4's browser suite has started with an offline check (`frontend/e2e/offline-shell.mjs`). Still to come: the data, fleet and location browser checks, and the post-deploy job. Frontend tests: 1,038 pass, 2 skipped.
 
 *Build first (part of this project):*
 1. A `tests.yml` workflow that runs the full Vitest suite and the full pytest suite (with `gdal-bin`) on every push and pull request.
@@ -328,14 +330,14 @@ Hosting moves on the old domain first (step C), so a hosting problem and a domai
 - **Step C:** done at 19:51 UTC on 10 Dec. incibrief.com is served by the Cloudflare Worker. All release gates pass, and fire pages answer 200. In a browser on production: all 78 fires are listed, location works, offline works, and the sign-in scripts load.
   - **How:** a Worker route (`incibrief.com/*`) plus Cloudflare's proxy turned on for the existing records. Attaching a custom domain was refused while the GitHub Pages records existed, and deleting them first would have left a gap that resolvers can cache as "no address" for up to 30 minutes.
   - **Also set:** HTTP → HTTPS; `www` 301s to the apex, keeping path and query; Email Obfuscation off (it injects a script).
-  - **Rollback:** turn the proxy off on the four A records and `www`. They still hold GitHub Pages' addresses, and GitHub Pages keeps deploying from `main` until about 24 Dec.
+  - **Rollback:** turn the proxy off on the four A records and `www`. They still hold GitHub Pages' addresses, and GitHub Pages keeps deploying from `main` until step F (week of 14 Dec).
 - **Step B:** done. Staging is live on a workers.dev address, deployed by GitHub Actions after the tests pass, and kept out of search with `X-Robots-Tag: noindex`. All release gates pass there. Fire pages answer **200**, where GitHub Pages answers 404. A browser check on staging confirmed that all 78 catalog fires are listed, device location works, and a fire page opens offline. Manual sign-in on staging: the Google button and the email link work. One Tap needs each address listed as a JavaScript origin on the Google sign-in client; staging was added on 10 Dec, and responderbrief.com must be added the same way in step D.
 - **Step D:** responderbrief.com has been served by the same Worker since 11 Dec (route `responderbrief.com/*`); `www` 301s to the apex and HTTP goes to HTTPS. All release gates pass there. The owner added the domain to Firebase, the Google sign-in client (JavaScript origin and redirect URI) and the consent screen, and verified it in Search Console. The code self-hosts the sign-in helper on both domains, uses responderbrief.com in links and metadata, and says "Responder Brief" everywhere (0.3). The production release gates now run against responderbrief.com. After the deploy on 11 Dec: Google accepts responderbrief.com's own sign-in handler and its One Tap origin; all 146 active fires list; location and offline work. The owner signed in on responderbrief.com with the Google button, the email link and One Tap.
 - **Step E:** done at 17:46 UTC on 11 Dec. A Cloudflare redirect rule on the incibrief.com zone sends `incibrief.com/*` and `www.incibrief.com/*` to the same path and query on `https://responderbrief.com` with a **301** (plain HTTP too, in one hop). Checked: old fire URLs open the same fire, old QR links keep their code (`/s#…`), and all release gates pass.
   - **Rollback:** put back the zone's old single rule (`www.incibrief.com` → `https://incibrief.com`, 301). The Worker route `incibrief.com/*` is still in place, so incibrief.com serves the app again at once. Browsers that already followed the 301 keep going to responderbrief.com, which serves the same app.
-  - **Owner to do:** file Search Console's Change of Address from incibrief.com to responderbrief.com (0.1).
+  - **Change of Address:** filed by the owner in Search Console on 11 Dec (0.1).
   - **Kept for now:** incibrief.com in Firebase's authorized domains, on the Google sign-in client, and in `SELF_HOSTED_AUTH_DOMAINS`, until the rollback window ends (step F).
-- **Step F (from about 24 Dec):** stop GitHub Pages deploys (`deploy-pages.yml`) and unpublish the Pages site; remove incibrief.com from the sign-in settings above; delete the Cloudflare API token used for these moves.
+- **Step F (week of 14 Dec):** stop GitHub Pages deploys (`deploy-pages.yml`) and unpublish the Pages site; remove incibrief.com from the sign-in settings above; delete the Cloudflare API token used for these moves.
 
 **1.0 Split the repo: app private, data jobs public** · S–M · High (privacy at about $0) · **last in Phase 1**
 - **When:** after hosting is on Cloudflare (1.1) and the domain move (1.12) has settled (step F). Until then the repo stays public, as it is today.
@@ -383,30 +385,30 @@ Hosting moves on the old domain first (step C), so a hosting problem and a domai
 
 **1.3 Crawlable links everywhere** · S · **Critical**
 Make directory rows real `<a href="/fire/{slug}">` links (keep the click handler for in-app navigation). The server-rendered home lists active fires as links. Fire pages link to nearby fires, their GACC hub and the national brief. Add a footer with hubs and guides, and breadcrumbs.
-- *Status (11 Dec 2026, branch):* every directory row's fire name is now a real `<a href="/fire/{slug}">` (table rows and phone cards). A plain click still opens the fire in place, Ctrl/Cmd-click opens a new tab, and keyboard users tab to the link. Still to do with 1.2: links in the server-rendered home, nearby fires, hubs, footer and breadcrumbs.
+- *Status (11 Dec 2026, live):* every directory row's fire name is now a real `<a href="/fire/{slug}">` (table rows and phone cards). A plain click still opens the fire in place, Ctrl/Cmd-click opens a new tab, and keyboard users tab to the link. Still to do with 1.2: links in the server-rendered home, nearby fires, hubs, footer and breadcrumbs.
 
 **1.4 `robots.txt`, sitemaps, IndexNow** · S · High
 - The Worker generates a sitemap index: active fires, archived fires, hubs, and static and content pages. A fire's `lastmod` also moves when the mirror job (scheduled hourly; see 1.11) picks up new incident maps or IR. The first IAP maps appear when a team takes over, which is exactly when professional searches start, so the page should be recrawled within hours.
 - Ping IndexNow (Bing, Yandex, Naver, Seznam) for new and changed fire URLs, either from the catalogs job or from the cron Worker in 1.11, which keeps the SEO logic in the private repo. Google doesn't use IndexNow, so it relies on the sitemap `lastmod`.
 - `robots.txt` allows everything except utility routes and points to the sitemap index.
-- *Status (11 Dec 2026, branch):* a site Worker script (`frontend/edge/worker.ts`) now runs in front of the static app for a short list of paths. It serves `robots.txt` (allows everything but `/__/`, the sign-in helper; utility routes use `noindex` instead of `Disallow`, so crawlers can see it), a sitemap index at `/sitemap.xml`, `/sitemaps/pages.xml` and `/sitemaps/fires.xml` (about 270 active fires that pass 1.5, `lastmod` from the fire API and the catalog). If the fire data is down it answers 503, never an empty list. Not done yet: archived fires (with 1.2, from `catalogs/inactive.json`) and IndexNow, held until fire pages carry real content (1.2), so Bing isn't pinged hourly about empty app shells. Owner to-do once live: submit `https://responderbrief.com/sitemap.xml` in Search Console and Bing Webmaster Tools.
+- *Status (11 Dec 2026, live):* a site Worker script (`frontend/edge/worker.ts`) now runs in front of the static app for a short list of paths. It serves `robots.txt` (allows everything but `/__/`, the sign-in helper; utility routes use `noindex` instead of `Disallow`, so crawlers can see it), a sitemap index at `/sitemap.xml`, `/sitemaps/pages.xml` and `/sitemaps/fires.xml` (about 270 active fires that pass 1.5, `lastmod` from the fire API and the catalog). If the fire data is down it answers 503, never an empty list. Not done yet: archived fires (with 1.2, from `catalogs/inactive.json`) and IndexNow, held until fire pages carry real content (1.2), so Bing isn't pinged hourly about empty app shells. Owner to do: submit `https://responderbrief.com/sitemap.xml` in Search Console and Bing Webmaster Tools (0.1).
 
 **1.5 Index policy for thin records** · S · High
 Index wildfires. Index prescribed burns only if they have acreage of about 100 or more, or incident maps, a perimeter or a forecast. Everything else gets `noindex, follow` and stays out of the sitemaps. Keep archived wildfire pages indexed. Revisit the thresholds after about 8 weeks of GSC data. This protects sitewide quality signals from roughly 300 near-empty pile-burn pages.
 
-*Status (11 Dec 2026, branch):* in `frontend/src/seo/head.ts`. On 11 Dec: 153 wildfires indexed, 115 of 335 prescribed burns qualify (all of them by size: 100 acres or more), the other 220 get `X-Robots-Tag: noindex, follow` plus a robots meta tag and are left out of the sitemap.
+*Status (11 Dec 2026, live):* in `frontend/src/seo/head.ts`. On 11 Dec: 153 wildfires indexed, 115 of 335 prescribed burns qualify (all of them by size: 100 acres or more), the other 220 get `X-Robots-Tag: noindex, follow` plus a robots meta tag and are left out of the sitemap.
 
 **1.6 Head tags on client-side navigation** · S · Medium
 Update the title, description and canonical when the SPA route changes. This helps browser tabs, bookmarks, shares and Google's renderer.
 
-*Status (11 Dec 2026, branch):* done as part of 1.7: the app applies the same title, description, Open Graph tags and canonical as the Worker when the route changes. It never sets robots tags (the Worker decides indexing per URL).
+*Status (11 Dec 2026, live):* done as part of 1.7: the app applies the same title, description, Open Graph tags and canonical as the Worker when the route changes. It never sets robots tags (the Worker decides indexing per URL).
 
 **1.7 URL hygiene** · S · Medium
 - 301 the duplicates (`/release-notes`, `/privacy-policy`, `/terms-of-use`, trailing slashes).
 - 301 `incibrief.com/*` and `www.incibrief.com/*` to the same path on `responderbrief.com` (1.12), and `www.responderbrief.com` to the apex.
 - Canonical URLs drop share-state query strings.
 - `noindex` on `/s` (QR share landing), `/account` and `/health`.
-- *Status (11 Dec 2026, branch):* the Worker 301s `/release-notes`, `/privacy-policy`, `/terms-of-use`, any trailing slash, and GUID or other-case fire links to the slug URL, keeping the query string. Every app page gets a canonical on `https://responderbrief.com` without the query. `/s`, `/account` and `/health` are `noindex`. Fire pages also get their own `<title>` and description in the first HTML (the head-tag part of 1.2), for example "Frijoles Fire Incident Maps & IR (83 maps), NM | Responder Brief". Staging marks every answer `noindex`. Six new release-gate checks cover robots, sitemaps, a fire page's title and canonical, the 301s, `noindex` on `/account`, and (production only) that `/` and a sitemap fire are indexable.
+- *Status (11 Dec 2026, live):* the Worker 301s `/release-notes`, `/privacy-policy`, `/terms-of-use`, any trailing slash, and GUID or other-case fire links to the slug URL, keeping the query string. Every app page gets a canonical on `https://responderbrief.com` without the query. `/s`, `/account` and `/health` are `noindex`. Fire pages also get their own `<title>` and description in the first HTML (the head-tag part of 1.2), for example "Frijoles Fire Incident Maps & IR (83 maps), NM | Responder Brief". Staging marks every answer `noindex`. Six new release-gate checks cover robots, sitemaps, a fire page's title and canonical, the 301s, `noindex` on `/account`, and (production only) that `/` and a sitemap fire are indexable.
 
 **1.8 Structured data** · S · Medium
 - Home: `Organization` and `WebSite`.

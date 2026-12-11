@@ -5,7 +5,7 @@ name: Deploy frontend (Cloudflare)
 # deploy only after the tests pass and are then checked with the release
 # gates. The production Worker serves responderbrief.com (incibrief.com
 # 301-redirects to it). GitHub Pages (deploy-pages.yml) stays deployable as
-# a rollback until about 24 Dec 2026.
+# a rollback until step F of the SEO plan (week of 14 Dec 2026).
 #
 # Needs repository secrets CLOUDFLARE_API_TOKEN (Workers Scripts: Edit) and
 # CLOUDFLARE_ACCOUNT_ID. Without them the deploy steps are skipped.

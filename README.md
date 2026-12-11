@@ -1,6 +1,8 @@
-# Responder Debrief
+# Responder Brief
 
-Fire professionals and hotshots getting deployed to a wildfire currently stitch together NIFC/CalFire data, pyrecast spread forecasts, FTP'd incident maps, and weather sites to build a picture of the incident. **Responder Debrief** unifies them in one map-centric web app: a USA map of active fires, per-fire detail with spread forecasts and weather layers, a timeline that scrubs from fire history into the forecast future, and geo-aligned incident-map PDF overlays.
+**Live at [responderbrief.com](https://responderbrief.com).** The site was called Incibrief until December 2026; `incibrief.com` 301-redirects every path to the same path on responderbrief.com. (The repo keeps its original name, `responder_debrief`.)
+
+Fire professionals and hotshots getting deployed to a wildfire currently stitch together NIFC/CalFire data, pyrecast spread forecasts, FTP'd incident maps, and weather sites to build a picture of the incident. **Responder Brief** unifies them in one map-centric web app: a USA map of active fires, per-fire detail with spread forecasts and weather layers, a timeline that scrubs from fire history into the forecast future, and geo-aligned incident-map PDF overlays.
 
 **Features**
 
@@ -14,12 +16,18 @@ Fire professionals and hotshots getting deployed to a wildfire currently stitch 
 ## Architecture
 
 ```
-Browser (Vite+React+TS+MapLibre SPA — GitHub Pages)
+Browser (Vite+React+TS+MapLibre SPA, served from Cloudflare at responderbrief.com)
  ├─→ fire-api-prod.web.app                directly (CORS *)
  └─→ https://fNNN.backblazeb2.com/file/responder-debrief-data/…   catalogs, frames, tiles, PDFs (B2, CORS *)
-Cron worker (Python 3.12 + gdal-bin CLI, GitHub Actions, public repo)
+Cloudflare Workers
+ ├─ responder-brief:       the app's static files, plus a small site Worker (frontend/edge/) for
+ │                         robots.txt, sitemaps, redirects and per-page head tags
+ └─ responder-brief-cron:  starts the catalogs (:07) and mirror (:41) jobs on time every hour
+                           through GitHub's workflow_dispatch API (cloudflare/cron/)
+Data jobs (Python 3.12 + gdal-bin CLI, GitHub Actions, public repo)
  ├─ catalogs job (hourly):   fire API + pyrecast caps → pre-rendered WMS frames + catalog.json / pyrecast_runs.json / weather_runs.json
- └─ mirror job (4×/day):     FTP crawl → match to active fires → mirror PDFs → GeoPDF→XYZ tiles → B2
+ ├─ mirror job (hourly):     FTP crawl → match to active fires → mirror PDFs → GeoPDF→XYZ tiles + IR vectors → B2
+ └─ tile job (after each mirror; hourly safety net): tiles the remaining sheet backlog in parallel shards
 ```
 
 **Static frames**: the browser never talks to the pyrecast geoservers. The hourly catalogs job pre-renders every WMS image the frontend needs — spread-forecast frames per new run (percentiles **50/90** only, thinned time instants, run-bbox PNGs), CONUS weather frames per HRRR forecast hour, a national perimeters snapshot, and legends — into B2 as static, mostly immutable PNGs that the manifests reference by path template. Each frame is fetched from pyrecast exactly once ever (runs are immutable and run-stamped), with ≤2 concurrent requests per geoserver and a per-sync image budget (`FRAME_BUDGET`, default 3000; budget-limited runs are marked `"complete": false` and finish on later ticks).
@@ -28,9 +36,13 @@ Repo layout:
 
 | Dir | What | Deployed by |
 |---|---|---|
-| `frontend/` | Vite + React + TS + MapLibre GL SPA | `deploy-pages.yml` → GitHub Pages |
-| `worker/` | Python data pipeline (uv-managed) | `catalogs.yml` (hourly), `mirror.yml` (4×/day) on GitHub Actions |
-| `docs/` | Plan + detailed specs | — |
+| `frontend/` | Vite + React + TS + MapLibre GL SPA; `frontend/edge/` is the site Worker | `deploy-cloudflare.yml` → Cloudflare Workers (staging on every push, production from `main`) |
+| `cloudflare/cron/` | Cron Worker that starts the data jobs on time | `deploy-cloudflare.yml` (from `main`) |
+| `worker/` | Python data pipeline (uv-managed) | `catalogs.yml`, `mirror.yml`, `tile.yml` (hourly), `trails.yml`, `routing.yml` on GitHub Actions |
+| `firebase/` | Firebase project config (user accounts) | by hand, see `firebase/README.md` |
+| `docs/` | `seo-plan.md` (current roadmap: hosting, domain, SEO), the original build plan and specs | — |
+
+`deploy-pages.yml` still publishes a GitHub Pages copy as a rollback; it is being retired (SEO plan, step F).
 
 ## Local development
 
@@ -66,7 +78,12 @@ Local GDAL for the mirror job: `brew install gdal` (macOS) / `apt-get install gd
    git push -u origin main
    ```
 
-2. **Enable GitHub Pages**: repo → Settings → Pages → *Build and deployment* → Source: **GitHub Actions**. The site will live at `https://<you>.github.io/responder_debrief/` (the Vite build bakes in `VITE_BASE=/responder_debrief/`; if you rename the repo, update that value in `.github/workflows/deploy-pages.yml`).
+2. **Cloudflare hosting** (SEO plan 1.1):
+
+   - Add the domain to Cloudflare and point the registrar's nameservers at it. Give the apex and `www` proxied `AAAA 100::` records (the Worker answers them), and add a Worker route `responderbrief.com/*` → `responder-brief`. A redirect rule sends `www` to the apex.
+   - Create a Cloudflare API token with *Workers Scripts: Edit*, and add GitHub secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Without them the deploy steps are skipped.
+   - On the `responder-brief-cron` Worker (Cloudflare dashboard → Settings → Variables and secrets), add the secret `GITHUB_DISPATCH_TOKEN`: a fine-grained GitHub token for this repo only with *Actions: Read and write* (expires yearly; renew by December 2027).
+   - Add every site host to Firebase's authorized domains and to the Google OAuth client (see `firebase/README.md`).
 
 3. **Create the B2 bucket** `responder-debrief-data`, **public**, with CORS open for GET:
 
@@ -108,7 +125,9 @@ Local GDAL for the mirror job: `brew install gdal` (macOS) / `apt-get install gd
 
 5. **Trails + offline Walk** (optional, independent of the rest): run *Trails build* once (Actions → *Run workflow*, `force`), then *Routing bundles* runs after it and every 3 hours. Both have a `dry_run` input that uploads the output as an artifact instead of writing B2 — use it to inspect a real GDAL 3.8.4 build first. Optional variable `PRIORITY_FIRES` (slugs/names/cornea ids) builds those fires' bundles first.
 
-6. **Go live**: push to `main`. `deploy-pages.yml` builds and publishes the frontend; run *Sync catalogs* and *Mirror incidents* once by hand (Actions → workflow → *Run workflow*) to seed B2, after which the crons keep them fresh (catalogs hourly at :07, mirror at 01:25/07:25/13:25/19:25 UTC). The first few catalog runs work through the frame backlog under the `FRAME_BUDGET` cap; runs marked `"complete": false` finish on later ticks.
+6. **Go live**: push to `main`. `deploy-cloudflare.yml` runs the tests, deploys staging (`responder-brief-staging.<account>.workers.dev`, kept out of search engines), then production and the Cron Worker, and runs the release gates against each. Run *Sync catalogs* and *Mirror incidents* once by hand (Actions → workflow → *Run workflow*) to seed B2; after that the Cron Worker starts them every hour (catalogs at :07, mirror at :41; their GitHub schedules stay as a fallback). The first few catalog runs work through the frame backlog under the `FRAME_BUDGET` cap; runs marked `"complete": false` finish on later ticks.
+
+   **Release gates** (`npm run gates -- https://responderbrief.com` in `frontend/`) check over HTTP that a deployed site still shows the ingested data, can sign people in, can use GPS location, and serves its SEO pieces (robots.txt, sitemaps, canonicals, redirects).
 
 ## Data sources & attribution
 
