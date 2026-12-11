@@ -2,8 +2,15 @@
  * One fire in the directory. Renders as a table row on desktop and as a
  * stacked card on mobile — same derived values, two shells. Memoized: the
  * roster is ~400 rows and re-renders on every keystroke in the search box.
+ *
+ * The fire name is a real link to the fire's page (SEO plan 1.3: search
+ * engines follow <a href>, not click handlers). A plain click still opens
+ * the fire in place; a middle or modifier click opens a new tab. The rest
+ * of the row stays clickable with the mouse; keyboard users tab to the link.
  */
-import { memo, type KeyboardEvent } from 'react';
+import { memo, type MouseEvent } from 'react';
+import { urlIdForFire } from '../app/fireUrl';
+import { routePath } from '../app/router';
 import { daysSince, formatAcres, formatDay, formatPct, formatRelative } from '../utils/format';
 import { perimeterFreshness, type DirectoryRow as Row } from './rowModel';
 
@@ -99,10 +106,24 @@ function cells(row: Row, nowMs: number): Cells {
   };
 }
 
-function FireName({ row }: { row: Row }) {
+function FireName({ row, onOpen }: { row: Row; onOpen: (corneaId: string) => void }) {
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    // The row's own click handler would open the fire here as well.
+    e.stopPropagation();
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    onOpen(row.corneaId);
+  };
   return (
     <>
-      <span className="rd-dir-name">{row.name}</span>
+      <a
+        className="rd-dir-link"
+        href={routePath({ name: 'fire', id: urlIdForFire(row.corneaId) })}
+        onClick={onClick}
+        aria-label={`${row.name}, ${row.state}, ${formatAcres(row.acres)}`}
+      >
+        <span className="rd-dir-name">{row.name}</span>
+      </a>
       {row.prescribed && <span className="rd-badge rd-badge-muted">Rx</span>}
     </>
   );
@@ -141,26 +162,16 @@ export interface DirectoryRowProps {
 
 function DirectoryRowImpl({ row, nowMs, variant, onOpen }: DirectoryRowProps) {
   const c = cells(row, nowMs);
-  const open = () => onOpen(row.corneaId);
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      open();
-    }
-  };
   const shared = {
-    tabIndex: 0,
-    onClick: open,
-    onKeyDown,
+    onClick: () => onOpen(row.corneaId),
     title: `${row.name} — open map view`,
-    'aria-label': `${row.name}, ${row.state}, ${formatAcres(row.acres)}`,
   };
 
   if (variant === 'card') {
     return (
-      <li className="rd-dir-card" role="button" {...shared}>
+      <li className="rd-dir-card" {...shared}>
         <div className="rd-dir-card-top">
-          <FireName row={row} />
+          <FireName row={row} onOpen={onOpen} />
           <span className="rd-dir-card-size">{formatAcres(row.acres)}</span>
         </div>
         <div className="rd-dir-card-meta">
@@ -203,7 +214,7 @@ function DirectoryRowImpl({ row, nowMs, variant, onOpen }: DirectoryRowProps) {
     <tr className="rd-dir-row" {...shared}>
       <td className="rd-dir-c-fire">
         <div className="rd-dir-fire-main">
-          <FireName row={row} />
+          <FireName row={row} onOpen={onOpen} />
         </div>
         <Containment row={row} />
       </td>

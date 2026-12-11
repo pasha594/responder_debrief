@@ -44,6 +44,7 @@ import { ShareFormatError } from '../share/bytes';
 import { decodeShareBody } from '../share/shareCodec';
 import { parseShareText } from '../share/transport';
 import { useIsDesktop } from '../utils/useMediaQuery';
+import { FireHeadSync, useStaticHead } from '../seo/HeadSync';
 
 // Firebase Auth lives only in this chunk: the map never downloads it.
 const AccountView = lazy(() =>
@@ -349,6 +350,7 @@ export function App() {
       navNotify();
     }
   }, []);
+  useStaticHead(route);
 
   if (route.name === 'health') {
     return (
@@ -401,6 +403,7 @@ export function App() {
   return (
     <div className="rd-app">
       <PathSync />
+      <FireHeadSync />
       <NowSampler />
       {mode === 'fire' ? (
         <FireMapView />
