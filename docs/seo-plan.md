@@ -426,7 +426,7 @@ Lazy-load PDF.js, zxing (QR scanning), geotiff, Firebase and the routing worker.
 - **Installed app:** the old icon opens incibrief.com, which redirects. Install again from the new domain.
 - **QR share links and printed QR codes:** keep working. The QR reader accepts any domain, and the 301 forwards old links.
 
-If real users start saving data on incibrief.com before the move, revisit this. A one-time data mover (a popup on the old domain that hands its storage to the new one) was built and tested on 10 Dec, then reverted as unneeded. It can be restored from commit `8d183c5`.
+If real users start saving data on incibrief.com before the move, revisit this. A one-time data mover (a popup on the old domain that hands its storage to the new one) was built and tested on 10 Dec, then reverted as unneeded. It can be restored by reverting the commit "Drop the data mover: no production users to carry over".
 
 *Firebase and Google settings* (step D, before any user arrives):
 - **Firebase authorized domains:** add `responderbrief.com` and the staging hostname. Keep `incibrief.com` until the rollback window ends.
@@ -661,7 +661,7 @@ Leading indicators to watch weekly in season: indexed fire pages vs eligible; av
 | **The site goes down when the repo turns private** (GitHub Free doesn't serve Pages from private repos) | Hosting moves to Cloudflare first; the repo turns private last (1.0). |
 | **Shared accounts get harder to merge later** | Choose the shared Firebase project now (0.5), while Responder Brief has few accounts. |
 | **A move breaks ingest, sign-in or GPS tracking** | Release gates (0.6) on staging and production at every step. Hosting moves on the old domain first (step C), so hosting and domain problems never coincide. Low-TTL DNS cutover; GitHub Pages rollback for 2 weeks; the redirect is one rule to turn off. |
-| **The domain move loses data saved on devices** (offline maps, imported PDFs, drawings) | No production users yet, only internal test accounts, which re-download. Move before launch (1.12). If real users arrive first, restore the tested data mover (commit `8d183c5`). |
+| **The domain move loses data saved on devices** (offline maps, imported PDFs, drawings) | No production users yet, only internal test accounts, which re-download. Move before launch (1.12). If real users arrive first, restore the tested data mover (revert the commit "Drop the data mover"). |
 | **Ingest stalls without anyone noticing** | Heartbeat check on `health.json` after every deploy and on a schedule (0.6); on-time triggering (1.11). |
 | **Data-provider terms** (Pyrecast forecasts on public, indexed pages) | Confirm with Pyrecast/Pyregence that indexed pages showing their forecasts are fine, and ask for a showcase link (4.2). |
 | **Seasonality**: shipping late wastes a year | Critical path done by the end of February; hubs and the daily brief by April. |
