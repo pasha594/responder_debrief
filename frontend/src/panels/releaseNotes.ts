@@ -34,6 +34,12 @@ export const RELEASE_NOTES: ReleaseDay[] = [
         summary:
           'Old incibrief.com links, bookmarks and QR codes still work and open the same page. On the new address, sign in once, allow location once, and download offline fires and add your maps again.',
       },
+      {
+        title: 'No more white patches on Satellite near the border',
+        summary:
+          'The detailed satellite imagery covers only the United States. Across the Canadian or Mexican border the map used to show blank white. It now shows coarser imagery there instead.',
+        fix: true,
+      },
     ],
   },
   {
