@@ -1,7 +1,7 @@
 /**
  * /privacy and /terms — the privacy policy and terms of use. Operator:
  * Cornea, Inc. (owner's decision), modeled on Cornea's Wildfire Explorer
- * terms but written for what Incibrief actually does. Keep the privacy
+ * terms but written for what Responder Brief actually does. Keep the privacy
  * policy in step with the code: a new outside service, a new kind of data,
  * or an account feature (fleet tracking) means updating it and the date.
  *
@@ -58,7 +58,7 @@ export function PrivacyView() {
   return (
     <LegalPage title="Privacy policy">
       <p>
-        Incibrief (incibrief.com, also called Responder Brief) is operated by {OPERATOR}{' '}
+        Responder Brief (responderbrief.com, formerly Incibrief at incibrief.com) is operated by {OPERATOR}{' '}
         (&ldquo;we&rdquo;, &ldquo;us&rdquo;). This policy explains what information we
         collect when you use the website or app, how we use it, and the choices you have.
         It is part of our <a href={HREF_TERMS}>Terms of use</a>.
@@ -169,7 +169,7 @@ export function PrivacyView() {
 
       <Section title="How we share information">
         <p>
-          We share information only with the service providers that help us run Incibrief (such
+          We share information only with the service providers that help us run Responder Brief (such
           as Google Firebase and PostHog), who may use it only to provide their services to us;
           when the law requires it or to protect rights and safety; or as part of a merger,
           acquisition or sale of assets, in which case this policy continues to apply to your
@@ -218,7 +218,7 @@ export function PrivacyView() {
 
       <Section title="Children">
         <p>
-          Incibrief is not directed to children under 13, and we don't knowingly collect their
+          Responder Brief is not directed to children under 13, and we don't knowingly collect their
           personal information. If you believe a child has given us information, email{' '}
           <Mail to={INFO_EMAIL} /> and we will delete it.
         </p>
@@ -234,7 +234,7 @@ export function PrivacyView() {
 
       <Section title="Where information is processed">
         <p>
-          Incibrief is operated in the United States, and our providers may process information
+          Responder Brief is operated in the United States, and our providers may process information
           in the United States and other countries.
         </p>
       </Section>
@@ -259,15 +259,15 @@ export function TermsView() {
   return (
     <LegalPage title="Terms of use">
       <p>
-        These terms govern your use of Incibrief (incibrief.com and its apps, also called
-        Responder Brief, the &ldquo;Service&rdquo;), operated by {OPERATOR} (&ldquo;we&rdquo;,
+        These terms govern your use of Responder Brief (responderbrief.com and its apps,
+        formerly Incibrief at incibrief.com, the &ldquo;Service&rdquo;), operated by {OPERATOR} (&ldquo;we&rdquo;,
         &ldquo;us&rdquo;). By using the Service you agree to these terms and to our{' '}
         <a href={HREF_PRIVACY}>Privacy policy</a>. If you don't agree, don't use the Service.
         The Service is meant for a general audience and is not directed to children under 13.
       </p>
 
       <div className="rd-legal-notice" role="note">
-        <strong>For information only.</strong> Incibrief is a reference tool. It is not a
+        <strong>For information only.</strong> Responder Brief is a reference tool. It is not a
         substitute for official information from government agencies, incident management
         teams, briefings, dispatch or emergency services. Data can be incomplete, delayed or
         wrong, and forecasts are model estimates. Check official sources before making decisions

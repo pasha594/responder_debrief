@@ -1,6 +1,6 @@
 {
-  "name": "Incibrief",
-  "short_name": "Incibrief",
+  "name": "Responder Brief",
+  "short_name": "Responder Brief",
   "description": "Wildfire situational awareness for responders: incident maps, perimeters, hotspots, and forecasts all in one place.",
   "start_url": "/",
   "scope": "/",

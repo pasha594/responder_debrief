@@ -10,15 +10,19 @@ export const FIRE_API = 'https://fire-api-prod.web.app';
  * identifier — Firebase web config ships in the page by design; access is
  * governed by the sign-in settings and the Firestore rules (firebase/).
  *
- * authDomain hosts the sign-in helper pages (/__/auth/*). On incibrief.com
- * the build serves them itself (scripts/fetch-auth-helper.mjs): Google's
- * account chooser then says "continue to incibrief.com", and redirect
- * sign-in works in Safari (no cross-site storage). Everywhere else
- * (localhost, previews) Firebase's own domain hosts them.
+ * authDomain hosts the sign-in helper pages (/__/auth/*). On the hosts in
+ * SELF_HOSTED_AUTH_DOMAINS the build serves them itself
+ * (scripts/fetch-auth-helper.mjs): Google's account chooser then says
+ * "continue to responderbrief.com", and redirect sign-in works in Safari (no
+ * cross-site storage). Everywhere else (localhost, previews) Firebase's own
+ * domain hosts them. Each host must be a Firebase authorized domain, and its
+ * /__/auth/handler a redirect URI on the Google OAuth client.
  */
 export const FIREBASE_PROJECT_ID = 'responder-brief';
 export const FIREBASE_DEFAULT_AUTH_DOMAIN = `${FIREBASE_PROJECT_ID}.firebaseapp.com`;
-export const SELF_HOSTED_AUTH_DOMAIN = 'incibrief.com';
+/** responderbrief.com is the site. incibrief.com 301-redirects to it and
+ * stays listed while that redirect can still be rolled back. */
+export const SELF_HOSTED_AUTH_DOMAINS: readonly string[] = ['responderbrief.com', 'incibrief.com'];
 export const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyAR10k3wNXLkTYM-peTTjfZBKlCtPdYqRw',
   projectId: FIREBASE_PROJECT_ID,

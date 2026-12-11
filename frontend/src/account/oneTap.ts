@@ -8,7 +8,8 @@
  * self-hosting it) and only on the account page while signed out. If it is
  * blocked, or the visitor has no Google session, nothing shows and the
  * button and email link remain. Needs this site's origin under the OAuth
- * client's "Authorized JavaScript origins" (owner added incibrief.com and
+ * client's "Authorized JavaScript origins" (owner added responderbrief.com,
+ * incibrief.com, the staging address and
  * localhost).
  */
 import { GOOGLE_OAUTH_CLIENT_ID } from '../app/config';

@@ -5,7 +5,7 @@
  * people in, and (3) can track GPS location. Run it against staging before a
  * change ships and against production right after:
  *
- *   node scripts/release-gates.mjs https://incibrief.com
+ *   node scripts/release-gates.mjs https://responderbrief.com
  *
  * Exit code 1 if any check FAILs. WARN lines are known gaps that don't block
  * (for example GitHub Pages answering deep links with a 404 status).
@@ -16,7 +16,7 @@
  */
 import { readFileSync } from 'node:fs';
 
-const site = new URL(process.argv[2] || process.env.SITE_URL || 'https://incibrief.com');
+const site = new URL(process.argv[2] || process.env.SITE_URL || 'https://responderbrief.com');
 const origin = site.origin;
 const DATA = (process.env.DATA_BASE_URL || 'https://f005.backblazeb2.com/file/responder-debrief-data').replace(/\/$/, '');
 const MAX_AGE_H = Number(process.env.MAX_DATA_AGE_HOURS || 18);
