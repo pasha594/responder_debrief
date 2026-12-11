@@ -97,6 +97,9 @@ jobs:
 
       - name: Release gates against staging
         if: steps.secrets.outputs.ready == 'true'
+        # A new version takes seconds to reach every Cloudflare location.
+        env:
+          SETTLE_SECONDS: "90"
         run: node scripts/release-gates.mjs "${{ steps.deploy.outputs.url }}" | tee -a "$GITHUB_STEP_SUMMARY"
 
   production:
@@ -143,6 +146,9 @@ jobs:
         run: npx wrangler deploy
 
       - name: Release gates against the live site
+        # A new version takes seconds to reach every Cloudflare location.
+        env:
+          SETTLE_SECONDS: "90"
         run: node scripts/release-gates.mjs https://responderbrief.com | tee -a "$GITHUB_STEP_SUMMARY"
 
   cron:
