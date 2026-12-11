@@ -1,5 +1,7 @@
 # Responder Debrief — Implementation Plan
 
+> **Historical document.** This is the original build plan for the prototype (then called Responder Debrief, on GitHub Pages). The product is now **Responder Brief** at [responderbrief.com](https://responderbrief.com), hosted on Cloudflare; current hosting, domain and SEO decisions are in [seo-plan.md](seo-plan.md).
+
 ## Context
 
 Fire professionals and hotshots need to get up to speed on a wildfire before deployment. Today that means stitching together NIFC/CalFire data, pyrecast forecasts, FTP'd incident maps, and weather sites. **Responder Debrief** is a map-centric web app that unifies them: a USA map of active fires (pins, perimeters, hotspots), per-fire detail with spread forecasts and multi-select weather layers, a timeline that scrubs from fire history into the forecast future, and geo-aligned incident-map PDF overlays. Goal: a lightweight hosted prototype to start collecting user feedback.

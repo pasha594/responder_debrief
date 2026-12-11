@@ -1,5 +1,7 @@
 # Frontend Detailed Spec
 
+> **Historical document**, written for the original prototype (GitHub Pages hosting). For where the site runs today (responderbrief.com on Cloudflare) see [seo-plan.md](seo-plan.md).
+
 Companion to [plan.md](plan.md). Where they disagree, plan.md wins (final decisions: GitHub Pages hosting, `PROXY_BASE` env pointing at a workers.dev Cloudflare Worker with routes `/wms01`+`/wms02`, spread-frame max dimension 1536 under the proxy's 2048 cap).
 
 ## Store shape (zustand)

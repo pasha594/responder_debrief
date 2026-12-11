@@ -1,5 +1,7 @@
 # Backend / Data-Pipeline Detailed Spec
 
+> **Historical document**, written for the original prototype (GitHub Pages hosting). For where the site runs today (responderbrief.com on Cloudflare) see [seo-plan.md](seo-plan.md).
+
 Companion to [plan.md](plan.md) — the full backend design with exact algorithms, schemas, and pseudocode. Where this and plan.md disagree, plan.md wins (it reflects final user decisions: GitHub Pages hosting, proxy routes `/wms01`+`/wms02`, width/height cap 2048).
 
 ## Worker runtime

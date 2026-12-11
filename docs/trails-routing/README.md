@@ -41,8 +41,10 @@ repo is public).
 
 - Minimal npm dependencies (justify any package; prefer ~50 lines of our own
   code unless that would rebuild a vendor SDK), Python for tooling/data work.
-- GitHub-only hosting: GitHub Pages + Actions + Backblaze B2. No servers,
-  proxies or Cloudflare.
+- Hosting: GitHub Actions + Backblaze B2 for data. The site moved from
+  GitHub Pages to Cloudflare Workers in December 2026 (static files, a small
+  site Worker and a Cron Worker; see `docs/seo-plan.md` 1.1). No other servers
+  or proxies.
 - Bulk/backfill fire-API traffic goes to `https://fire-api-dev.web.app`; prod
   is for the live site only.
 - Never auto-prune FTP-derived incident data; deletes are manual only.
