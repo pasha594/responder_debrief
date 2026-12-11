@@ -383,23 +383,30 @@ Hosting moves on the old domain first (step C), so a hosting problem and a domai
 
 **1.3 Crawlable links everywhere** · S · **Critical**
 Make directory rows real `<a href="/fire/{slug}">` links (keep the click handler for in-app navigation). The server-rendered home lists active fires as links. Fire pages link to nearby fires, their GACC hub and the national brief. Add a footer with hubs and guides, and breadcrumbs.
+- *Status (11 Dec 2026, branch):* every directory row's fire name is now a real `<a href="/fire/{slug}">` (table rows and phone cards). A plain click still opens the fire in place, Ctrl/Cmd-click opens a new tab, and keyboard users tab to the link. Still to do with 1.2: links in the server-rendered home, nearby fires, hubs, footer and breadcrumbs.
 
 **1.4 `robots.txt`, sitemaps, IndexNow** · S · High
 - The Worker generates a sitemap index: active fires, archived fires, hubs, and static and content pages. A fire's `lastmod` also moves when the mirror job (scheduled hourly; see 1.11) picks up new incident maps or IR. The first IAP maps appear when a team takes over, which is exactly when professional searches start, so the page should be recrawled within hours.
 - Ping IndexNow (Bing, Yandex, Naver, Seznam) for new and changed fire URLs, either from the catalogs job or from the cron Worker in 1.11, which keeps the SEO logic in the private repo. Google doesn't use IndexNow, so it relies on the sitemap `lastmod`.
 - `robots.txt` allows everything except utility routes and points to the sitemap index.
+- *Status (11 Dec 2026, branch):* a site Worker script (`frontend/edge/worker.ts`) now runs in front of the static app for a short list of paths. It serves `robots.txt` (allows everything but `/__/`, the sign-in helper; utility routes use `noindex` instead of `Disallow`, so crawlers can see it), a sitemap index at `/sitemap.xml`, `/sitemaps/pages.xml` and `/sitemaps/fires.xml` (about 270 active fires that pass 1.5, `lastmod` from the fire API and the catalog). If the fire data is down it answers 503, never an empty list. Not done yet: archived fires (with 1.2, from `catalogs/inactive.json`) and IndexNow, held until fire pages carry real content (1.2), so Bing isn't pinged hourly about empty app shells. Owner to-do once live: submit `https://responderbrief.com/sitemap.xml` in Search Console and Bing Webmaster Tools.
 
 **1.5 Index policy for thin records** · S · High
 Index wildfires. Index prescribed burns only if they have acreage of about 100 or more, or incident maps, a perimeter or a forecast. Everything else gets `noindex, follow` and stays out of the sitemaps. Keep archived wildfire pages indexed. Revisit the thresholds after about 8 weeks of GSC data. This protects sitewide quality signals from roughly 300 near-empty pile-burn pages.
 
+*Status (11 Dec 2026, branch):* in `frontend/src/seo/head.ts`. On 11 Dec: 153 wildfires indexed, 115 of 335 prescribed burns qualify (all of them by size: 100 acres or more), the other 220 get `X-Robots-Tag: noindex, follow` plus a robots meta tag and are left out of the sitemap.
+
 **1.6 Head tags on client-side navigation** · S · Medium
 Update the title, description and canonical when the SPA route changes. This helps browser tabs, bookmarks, shares and Google's renderer.
+
+*Status (11 Dec 2026, branch):* done as part of 1.7: the app applies the same title, description, Open Graph tags and canonical as the Worker when the route changes. It never sets robots tags (the Worker decides indexing per URL).
 
 **1.7 URL hygiene** · S · Medium
 - 301 the duplicates (`/release-notes`, `/privacy-policy`, `/terms-of-use`, trailing slashes).
 - 301 `incibrief.com/*` and `www.incibrief.com/*` to the same path on `responderbrief.com` (1.12), and `www.responderbrief.com` to the apex.
 - Canonical URLs drop share-state query strings.
 - `noindex` on `/s` (QR share landing), `/account` and `/health`.
+- *Status (11 Dec 2026, branch):* the Worker 301s `/release-notes`, `/privacy-policy`, `/terms-of-use`, any trailing slash, and GUID or other-case fire links to the slug URL, keeping the query string. Every app page gets a canonical on `https://responderbrief.com` without the query. `/s`, `/account` and `/health` are `noindex`. Fire pages also get their own `<title>` and description in the first HTML (the head-tag part of 1.2), for example "Frijoles Fire Incident Maps & IR (83 maps), NM | Responder Brief". Staging marks every answer `noindex`. Six new release-gate checks cover robots, sitemaps, a fire page's title and canonical, the 301s, `noindex` on `/account`, and (production only) that `/` and a sitemap fire are indexable.
 
 **1.8 Structured data** · S · Medium
 - Home: `Organization` and `WebSite`.

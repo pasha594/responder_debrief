@@ -86,6 +86,73 @@ await check('site', 'service worker served', async () => {
   return `cache-control: ${res.headers.get('cache-control') || '(none)'}`;
 });
 
+// ---------- SEO (plan 1.3-1.7): served by the site Worker, edge/worker.ts ----------
+
+const PROD = 'https://responderbrief.com';
+let sampleFirePath = null;
+
+await check('seo', 'robots.txt points at the sitemap', async () => {
+  const res = await get(new URL('/robots.txt', site).href);
+  expect(res.status === 200, `status ${res.status}`);
+  expect(/^text\/plain/.test(res.headers.get('content-type') || ''), `content-type ${res.headers.get('content-type')}`);
+  expect((await res.text()).includes(`Sitemap: ${PROD}/sitemap.xml`), 'no Sitemap line');
+  return 'text/plain with Sitemap';
+});
+
+await check('seo', 'sitemaps list fire pages', async () => {
+  const index = await get(new URL('/sitemap.xml', site).href);
+  expect(index.status === 200, `sitemap.xml status ${index.status}`);
+  expect(/xml/.test(index.headers.get('content-type') || ''), `content-type ${index.headers.get('content-type')}`);
+  expect((await index.text()).includes(`${PROD}/sitemaps/fires.xml`), 'index lacks fires.xml');
+  const fires = await get(new URL('/sitemaps/fires.xml', site).href);
+  expect(fires.status === 200, `fires.xml status ${fires.status}`);
+  const locs = [...(await fires.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  expect(locs.length > 0, 'no fire URLs');
+  expect(locs.every((l) => l.startsWith(`${PROD}/fire/`)), `unexpected URL ${locs.find((l) => !l.startsWith(`${PROD}/fire/`))}`);
+  sampleFirePath = new URL(locs[0]).pathname;
+  return `${locs.length} fire URLs`;
+});
+
+await check('seo', 'fire page has its own title and canonical', async () => {
+  expect(sampleFirePath, 'no fire URL from the sitemap');
+  const res = await get(new URL(sampleFirePath, site).href);
+  expect(res.status === 200, `status ${res.status}`);
+  const html = await res.text();
+  expect(html.includes('id="root"'), 'not the app');
+  const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1];
+  expect(canonical === `${PROD}${sampleFirePath}`, `canonical ${canonical}`);
+  const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] || '';
+  expect(title && title !== 'Responder Brief', `title "${title}"`);
+  return title;
+});
+
+await check('seo', 'duplicate URLs 301 to one spelling', async () => {
+  for (const [from, to] of [['/release-notes', '/release_notes'], ['/sources/', '/sources']]) {
+    const res = await get(new URL(from, site).href);
+    expect(res.status === 301, `${from}: status ${res.status}`);
+    expect(res.headers.get('location') === to, `${from} → ${res.headers.get('location')}`);
+  }
+  return '/release-notes, /sources/';
+});
+
+await check('seo', 'utility pages are noindex', async () => {
+  const res = await get(new URL('/account', site).href);
+  expect(res.status === 200, `status ${res.status}`);
+  expect(/noindex/.test(res.headers.get('x-robots-tag') || ''), `x-robots-tag ${res.headers.get('x-robots-tag')}`);
+  return '/account noindex';
+});
+
+await check('seo', 'production pages are indexable', async () => {
+  if (origin !== PROD) return 'skipped (not production)';
+  for (const path of ['/', sampleFirePath].filter(Boolean)) {
+    const res = await get(new URL(path, site).href);
+    const html = await res.text();
+    expect(!/noindex/.test(res.headers.get('x-robots-tag') || ''), `${path}: x-robots-tag ${res.headers.get('x-robots-tag')}`);
+    expect(!/<meta name="robots" content="[^"]*noindex/.test(html), `${path}: robots meta noindex`);
+  }
+  return `/ and ${sampleFirePath}`;
+});
+
 // ---------- gate 1: ingest into Backblaze shows up on the site ----------
 
 let catalog;

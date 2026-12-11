@@ -3,26 +3,61 @@
 // from CLOUDFLARE_ACCOUNT_ID and the token from CLOUDFLARE_API_TOKEN.
 //
 //   staging:    npx wrangler deploy --env staging  → responder-brief-staging.<subdomain>.workers.dev
-//   production: npx wrangler deploy                → no public address until a domain is attached (step C)
+//   production: npx wrangler deploy                → responderbrief.com (route set in Cloudflare)
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "responder-brief",
+  // The site Worker (SEO plan 1.3–1.7): robots.txt, sitemaps, redirects and
+  // per-page head tags. It only runs for the run_worker_first paths below.
+  "main": "edge/worker.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     // App routes (/fire/…, /sources, /account) get index.html with a 200,
     // not GitHub Pages' 404 copy.
     "not_found_handling": "single-page-application",
     // Serves /__/auth/handler from handler.html (the self-hosted Firebase
     // sign-in helper relies on this).
-    "html_handling": "auto-trailing-slash"
+    "html_handling": "auto-trailing-slash",
+    // Paths the Worker answers first. Everything else (scripts, styles,
+    // icons, /__/auth/*, sw.js) is served straight from the assets. "*"
+    // matches any characters, "/" included, so "/*/" is any path ending in
+    // a slash (redirected to drop it).
+    "run_worker_first": [
+      "/",
+      "/fire/*",
+      "/sources",
+      "/release_notes",
+      "/privacy",
+      "/terms",
+      "/health",
+      "/account",
+      "/s",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/sitemaps/*",
+      "/release-notes",
+      "/privacy-policy",
+      "/terms-of-use",
+      "/*/"
+    ]
   },
+  "vars": {
+    "SITE_ORIGIN": "https://responderbrief.com"
+  },
+  "observability": { "enabled": true },
   "env": {
     "staging": {
       "name": "responder-brief-staging",
-      "workers_dev": true
+      "workers_dev": true,
+      // vars aren't inherited by environments.
+      "vars": {
+        "SITE_ORIGIN": "https://responderbrief.com",
+        "NOINDEX_ALL": "true"
+      }
     }
   }
 }

@@ -187,6 +187,21 @@
   outline-offset: -2px;
 }
 
+/* The fire name: a real link (SEO plan 1.3) that looks like the old text. */
+.rd-dir-link {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 2px;
+}
+.rd-dir-link:hover .rd-dir-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rd-dir-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 .rd-dir-fire-main {
   display: flex;
   align-items: baseline;
