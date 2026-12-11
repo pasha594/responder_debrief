@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
@@ -54,12 +53,6 @@ export default defineConfig(({ mode }) => ({
   worker: { format: 'es' as const },
   build: {
     rollupOptions: {
-      // move.html: the one-time data mover's page (src/move/movePage.ts),
-      // served at /move on the old domain (docs/seo-plan.md 1.12).
-      input: {
-        index: fileURLToPath(new URL('./index.html', import.meta.url)),
-        move: fileURLToPath(new URL('./move.html', import.meta.url)),
-      },
       output: {
         // Vite's defaults are 'assets/[name]-[hash][extname]' and 'assets/[name]-[hash].js'.
         assetFileNames: (asset) => {

@@ -32,7 +32,6 @@ import { GpsInsightSection } from './GpsInsightSection';
 import { showOneTap } from './oneTap';
 import { deleteCredentials } from '../fleet/credentials';
 import { useFleet } from '../fleet/fleetStore';
-import { MoveBanner } from '../move/MoveBanner';
 
 function GoogleG() {
   // Google's standard multi-color "G" (sign-in branding guidelines).
@@ -330,7 +329,6 @@ export function AccountView() {
           <h1>Account</h1>
         </header>
         {body}
-        <MoveBanner variant="section" />
         {error && (
           <p className="rd-account-error" role="alert">
             {error}
