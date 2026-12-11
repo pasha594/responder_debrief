@@ -11,15 +11,16 @@
  * (for example GitHub Pages answering deep links with a 404 status).
  *
  * Env: DATA_BASE_URL (default: the production B2 bucket),
- *      MAX_DATA_AGE_HOURS (default 18: GitHub drops scheduled runs, so the
- *      data jobs drift 8–15 h apart today; tighten once project 1.11 lands).
+ *      MAX_DATA_AGE_HOURS (default 3: the Cron Worker, project 1.11, starts
+ *      the catalogs job every hour and a run takes about 15 minutes, so 3 h
+ *      allows one missed run before this fails).
  */
 import { readFileSync } from 'node:fs';
 
 const site = new URL(process.argv[2] || process.env.SITE_URL || 'https://responderbrief.com');
 const origin = site.origin;
 const DATA = (process.env.DATA_BASE_URL || 'https://f005.backblazeb2.com/file/responder-debrief-data').replace(/\/$/, '');
-const MAX_AGE_H = Number(process.env.MAX_DATA_AGE_HOURS || 18);
+const MAX_AGE_H = Number(process.env.MAX_DATA_AGE_HOURS || 3);
 // An archived fire: its page must keep opening (and, after 1.2, answer 200).
 const DEEP_LINK = '/fire/hagen-or-2026-07-17';
 
