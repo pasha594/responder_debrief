@@ -23,6 +23,12 @@ on:
 permissions:
   contents: read
 
+# Named bash runs with pipefail. GitHub's default (`bash -e`) doesn't, so a
+# failing deploy or release gate piped into tee would pass the step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   tests:
     uses: ./.github/workflows/tests.yml
