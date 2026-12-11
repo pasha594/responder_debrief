@@ -101,25 +101,6 @@ export function resetScope(scope: string): void {
   oncePerScope.delete(scope);
 }
 
-/**
- * How the app is open: 'standalone' as an installed app (iOS Home Screen,
- * Android or desktop install), else 'browser'. Sent with every event: an
- * iOS Home Screen app keeps its own storage, which the domain-move data
- * mover can't reach (docs/seo-plan.md 1.12), so its share decides whether
- * a backup-file fallback ships first.
- */
-export function displayMode(): 'standalone' | 'browser' {
-  try {
-    const nav = (typeof navigator === 'undefined' ? {} : navigator) as { standalone?: boolean };
-    const standalone =
-      nav.standalone === true ||
-      (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);
-    return standalone ? 'standalone' : 'browser';
-  } catch {
-    return 'browser';
-  }
-}
-
 function load(): Promise<void> {
   if (!KEY) return Promise.resolve();
   loading ??= (async () => {
@@ -132,7 +113,6 @@ function load(): Promise<void> {
         persistence: 'localStorage',
       });
       client = posthog;
-      posthog.register({ display_mode: displayMode() });
       // Who this is first, so the queued events below land on that person.
       if (pendingReset) posthog.reset();
       if (pendingIdentity) posthog.identify(pendingIdentity.id, pendingIdentity.props);

@@ -10,7 +10,6 @@ import { DisclaimerFooter } from '../panels/DisclaimerFooter';
 import { SettingsControl } from '../panels/SettingsControl';
 import { ScanCodeButton } from '../panels/QrShareControl';
 import { OfflineFiresStrip } from './OfflineFiresStrip';
-import { MoveBanner } from '../move/MoveBanner';
 import { pickBestCity, searchPlaces } from '../api/geocode';
 import { track } from '../app/analytics';
 import {
@@ -347,7 +346,6 @@ export function DirectoryView() {
           No service — showing fires downloaded on this device.
         </div>
       )}
-      <MoveBanner variant="banner" />
       <OfflineFiresStrip />
 
       <div className="rd-dir-toolbar">

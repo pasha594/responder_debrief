@@ -85,15 +85,6 @@ await check('site', 'service worker served', async () => {
   return `cache-control: ${res.headers.get('cache-control') || '(none)'}`;
 });
 
-await check('site', 'data mover page served (/move)', async () => {
-  // docs/seo-plan.md 1.12: the page that hands incibrief.com's saved data
-  // to responderbrief.com. The redirect rule must leave it alone.
-  const res = await get(new URL('/move', site).href);
-  expect(res.status === 200, `status ${res.status}`);
-  expect((await res.text()).includes('data-move-page'), 'not the move page (the app shell instead?)');
-  return '200';
-});
-
 // ---------- gate 1: ingest into Backblaze shows up on the site ----------
 
 let catalog;

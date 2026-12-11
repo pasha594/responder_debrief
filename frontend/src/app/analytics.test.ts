@@ -16,7 +16,6 @@ const sdk = vi.hoisted(() => ({
   identify: vi.fn(),
   setPersonProperties: vi.fn(),
   reset: vi.fn(),
-  register: vi.fn(),
 }));
 vi.mock('posthog-js', () => ({ default: sdk }));
 
@@ -88,12 +87,6 @@ describe('analytics with a key', () => {
     expect(sdk.capture).toHaveBeenLastCalledWith('theme_changed', { theme: 'light' });
   });
 
-  it('tags every event with how the app is open', async () => {
-    const a = await freshModule();
-    await a._loadForTest();
-    expect(sdk.register).toHaveBeenCalledWith({ display_mode: 'browser' });
-  });
-
   it('initializes once however often load is requested', async () => {
     const a = await freshModule();
     await Promise.all([a._loadForTest(), a._loadForTest(), a._loadForTest()]);
@@ -161,22 +154,3 @@ describe('analytics with a key', () => {
   });
 });
 
-
-describe('displayMode', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('is standalone in an iOS Home Screen app', async () => {
-    vi.stubGlobal('navigator', { standalone: true });
-    expect((await import('./analytics')).displayMode()).toBe('standalone');
-  });
-
-  it('is standalone in an installed app elsewhere', async () => {
-    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(display-mode: standalone)' }));
-    expect((await import('./analytics')).displayMode()).toBe('standalone');
-  });
-
-  it('is browser otherwise', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
-    expect((await import('./analytics')).displayMode()).toBe('browser');
-  });
-});
